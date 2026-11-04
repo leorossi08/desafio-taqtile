@@ -41,6 +41,10 @@ Este documento reúne todas as referências, bibliotecas, documentações oficia
   - **Aplicação:** Primitivas de modal acessíveis com suporte a foco, bloqueio de scroll e acessibilidade WAI-ARIA.
 - **[Vitest](https://vitest.dev/) & [@testing-library/react](https://testing-library.com/)**
   - **Aplicação:** Framework de testes e suíte de testes de componentes e páginas frontend, simulando interações de usuário com `@testing-library/user-event`.
+- **[Playwright (`@playwright/test`)](https://playwright.dev/)**
+  - **Aplicação:** Framework de testes ponta a ponta (End-to-End) em navegador real. Utilizado na suíte de testes e2e cobrindo o fluxo crítico do jogador: carregamento com HUD zerado, criação de missão com alta dificuldade (50 XP), transições de coluna até o estado concluído e verificação imediata da atualização de XP e barra de progresso.
+- **[GitHub Actions](https://github.com/features/actions)**
+  - **Aplicação:** Plataforma de automação e Integração Contínua (CI). Configuração de workflow declarativo (`.github/workflows/ci.yml`) acionado em push e pull requests para a branch `main`, provisionando PostgreSQL via Docker Compose, configurando o runtime Bun v1.4.0, executando migrações e executando as suítes de lint, typecheck e testes.
 
 ---
 
@@ -51,3 +55,5 @@ Este documento reúne todas as referências, bibliotecas, documentações oficia
 - **[MDN Web Docs - HTML Drag and Drop API](https://developer.mozilla.org/en-US/docs/Web/API/HTML_Drag_and_Drop_API)**: Referência para a implementação nativa de arrastar e soltar (`draggable`, `dataTransfer`, `onDragStart`, `onDragOver`, `onDrop`).
 - **[W3C WAI-ARIA Authoring Practices Guide (APG)](https://www.w3.org/WAI/ARIA/apg/)**: Padrões de acessibilidade para navegação via teclado, gerenciamento de foco (`focus-visible`), regiões ativas (`aria-live="polite"`) e atributos semânticos para leitores de tela.
 - **[MDN Web Docs - prefers-color-scheme](https://developer.mozilla.org/en-US/docs/Web/CSS/@media/prefers-color-scheme)**: Implementação de detecção de preferência de tema do sistema operacional e persistência em `localStorage` com script anti-FOUC.
+- **[Playwright Testing Guides & Network Mocking](https://playwright.dev/docs/network)**: Configuração de webServer em monorepos, roteamento e interceptação determinística de requisições (`page.route`) e assertions web-first no Playwright.
+- **[GitHub Actions Workflow Syntax](https://docs.github.com/en/actions/writing-workflows/workflow-syntax-for-github-actions)**: Sintaxe de workflows, integração com ações oficiais do Bun (`oven-sh/setup-bun`) e orquestração de serviços com Docker Compose.

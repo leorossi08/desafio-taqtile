@@ -33,8 +33,8 @@ Only after the TODOs are done. Pick any of these, in any order: one bonus done w
 - [x] **Accessibility** — make it possible to use the board with the keyboard only, including moving quests between columns, with a visible focus and screen readers announcing the changes.
 - [x] **Error and loading states** — handle what happens off the happy path: a React error boundary so a crash doesn't blank the page, and clear loading and empty states on the board.
 - [x] **Dark mode** — add a toggle that switches the board between light and dark themes. The design system already has dark mode tokens to build on.
-- [ ] **End-to-end test** — write a browser test (for example with Playwright) covering the main flow: create a quest, move it to the last column and see the XP bar go up.
-- [ ] **Continuous integration** — add a GitHub Actions workflow that runs lint, typecheck and tests on every push to your repository.
+- [x] **End-to-end test** — write a browser test (for example with Playwright) covering the main flow: create a quest, move it to the last column and see the XP bar go up.
+- [x] **Continuous integration** — add a GitHub Actions workflow that runs lint, typecheck and tests on every push to your repository.
 
 ## Prerequisites
 
