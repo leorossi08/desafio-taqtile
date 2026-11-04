@@ -2,6 +2,7 @@ import { Button } from '@atomic/atm.button';
 import { Body } from '@atomic/atm.typography';
 import { LoadingCentered } from '@atomic/mol.loading';
 import { Col, Grid } from '@atomic/obj.grid';
+import { useTheme } from '@core/theme/use-theme';
 import type { Quest, QuestDifficulty, QuestInput, QuestStatus, UpdateQuestInput } from '@domain/model/quest.model';
 import { useCreateQuest } from '@domain/quests/use-create-quest.use-case';
 import { useDeleteQuest } from '@domain/quests/use-delete-quest.use-case';
@@ -24,6 +25,7 @@ import {
 } from './quest-presentation';
 
 const QuestBoardPage = () => {
+  const { isDark, toggleTheme } = useTheme();
   const [searchTerm, setSearchTerm] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [selectedDifficulties, setSelectedDifficulties] = useState<QuestDifficulty[]>([]);
@@ -176,6 +178,8 @@ const QuestBoardPage = () => {
           onDifficultyToggle={handleDifficultyToggle}
           xpSort={xpSort}
           onXpSortChange={setXpSort}
+          isDark={isDark}
+          onToggleTheme={toggleTheme}
         />
       </Col>
 

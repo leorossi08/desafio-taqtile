@@ -4,6 +4,7 @@ import { TextInput } from '@atomic/atm.text-input';
 import { H1 } from '@atomic/atm.typography';
 import { Col, Row } from '@atomic/obj.grid';
 import type { QuestDifficulty } from '@domain/model/quest.model';
+import { RiMoonLine, RiSunLine } from 'react-icons/ri';
 import { QUEST_DIFFICULTY_LABEL, type XpSortOrder } from './quest-presentation';
 
 interface QuestBoardHeaderProps {
@@ -14,6 +15,8 @@ interface QuestBoardHeaderProps {
   onDifficultyToggle?: (difficulty: QuestDifficulty) => void;
   xpSort?: XpSortOrder;
   onXpSortChange?: (sort: XpSortOrder) => void;
+  isDark?: boolean;
+  onToggleTheme?: () => void;
 }
 
 export const QuestBoardHeader = ({
@@ -24,6 +27,8 @@ export const QuestBoardHeader = ({
   onDifficultyToggle,
   xpSort = 'default',
   onXpSortChange,
+  isDark = false,
+  onToggleTheme,
 }: QuestBoardHeaderProps) => (
   <Row cols={12} className="items-end gap-y-sm">
     <Col sm={6}>
@@ -85,6 +90,15 @@ export const QuestBoardHeader = ({
             aria-label="Buscar missões por título"
           />
         </div>
+      )}
+      {onToggleTheme && (
+        <button
+          type="button"
+          onClick={onToggleTheme}
+          aria-label={isDark ? 'Ativar modo claro' : 'Ativar modo escuro'}
+          className="flex h-[40px] w-[40px] shrink-0 items-center justify-center rounded-full border border-background-strong bg-neutral-xsoft text-tinta-2 hover:border-primary/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary cursor-pointer transition-colors">
+          {isDark ? <RiSunLine className="h-5 w-5" /> : <RiMoonLine className="h-5 w-5" />}
+        </button>
       )}
       <Button variant="cta" onClick={onCreateClick} className="shrink-0">
         <FaIcon.StepperPlus />

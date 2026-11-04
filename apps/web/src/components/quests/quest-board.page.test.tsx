@@ -359,4 +359,18 @@ describe('QuestBoardPage', () => {
     });
     expect(refetch).toHaveBeenCalledTimes(1);
   });
+
+  it('toggles dark mode when clicking the theme button', async () => {
+    const user = userEvent.setup();
+    render(<QuestBoardPage />);
+
+    const themeBtn = screen.getByRole('button', { name: 'Ativar modo escuro' });
+    await user.click(themeBtn);
+
+    expect(document.documentElement.classList.contains('dark')).toBe(true);
+    expect(screen.getByRole('button', { name: 'Ativar modo claro' })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Ativar modo claro' }));
+    expect(document.documentElement.classList.contains('dark')).toBe(false);
+  });
 });
