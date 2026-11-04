@@ -2,11 +2,13 @@ import { Button } from '@atomic/atm.button';
 import { Body } from '@atomic/atm.typography';
 import { LoadingCentered } from '@atomic/mol.loading';
 import { Col, Grid } from '@atomic/obj.grid';
-import type { Quest, QuestInput, QuestStatus } from '@domain/model/quest.model';
+import type { Quest, QuestInput, QuestStatus, UpdateQuestInput } from '@domain/model/quest.model';
 import { useCreateQuest } from '@domain/quests/use-create-quest.use-case';
 import { useListQuests } from '@domain/quests/use-list-quests.use-case';
+import { useUpdateQuest } from '@domain/quests/use-update-quest.use-case';
 import { useCallback, useMemo, useState } from 'react';
 import { CreateQuestModal } from './create-quest-modal.component';
+import { EditQuestModal } from './edit-quest-modal.component';
 import { QuestBoardHeader } from './quest-board-header.component';
 import { QuestColumn } from './quest-column.component';
 import { QuestPlayerHud } from './quest-player-hud.component';
@@ -15,7 +17,9 @@ import { NEXT_STATUS, QUEST_STATUS_COLUMNS } from './quest-presentation';
 const QuestBoardPage = () => {
   const { quests, isLoading, error, refetch } = useListQuests();
   const { createQuest, isLoading: isCreating, error: createError } = useCreateQuest();
+  const { updateQuest, isLoading: isUpdating, error: updateError } = useUpdateQuest();
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  const [editingQuest, setEditingQuest] = useState<Quest | null>(null);
   const [statusOverrides, setStatusOverrides] = useState<Record<string, QuestStatus>>({});
   // Only the first load replaces the board with a spinner; refetches keep the current columns on screen.
   const isInitialLoading = isLoading && quests.length === 0;
@@ -25,13 +29,17 @@ const QuestBoardPage = () => {
     [statusOverrides],
   );
 
-  const handleAdvance = (quest: Quest) => {
+  const handleAdvance = async (quest: Quest) => {
     const next = NEXT_STATUS[effectiveStatus(quest)];
     if (!next) {
       return;
     }
 
     setStatusOverrides(previous => ({ ...previous, [quest.id]: next }));
+    const updated = await updateQuest(quest.id, { status: next });
+    if (updated) {
+      refetch();
+    }
   };
 
   const columns = useMemo(
@@ -50,6 +58,15 @@ const QuestBoardPage = () => {
       refetch();
     }
     return Boolean(created);
+  };
+
+  const handleEditQuest = async (id: string, input: UpdateQuestInput) => {
+    const updated = await updateQuest(id, input);
+    if (updated) {
+      setEditingQuest(null);
+      refetch();
+    }
+    return Boolean(updated);
   };
 
   return (
@@ -88,6 +105,7 @@ const QuestBoardPage = () => {
                 subtitle={column.subtitle}
                 quests={column.quests}
                 onAdvance={handleAdvance}
+                onEdit={setEditingQuest}
               />
             ))}
           </div>
@@ -100,6 +118,15 @@ const QuestBoardPage = () => {
         onSubmit={handleCreateQuest}
         isLoading={isCreating}
         errorMessage={createError?.message}
+      />
+
+      <EditQuestModal
+        quest={editingQuest}
+        opened={Boolean(editingQuest)}
+        onClose={() => setEditingQuest(null)}
+        onSubmit={handleEditQuest}
+        isLoading={isUpdating}
+        errorMessage={updateError?.message}
       />
     </Grid>
   );

@@ -21,3 +21,10 @@ export interface QuestInput {
   description: string;
   difficulty?: QuestDifficulty;
 }
+
+export interface UpdateQuestInput {
+  title?: string;
+  description?: string;
+  status?: QuestStatus;
+  difficulty?: QuestDifficulty;
+}

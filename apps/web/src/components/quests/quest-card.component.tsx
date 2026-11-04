@@ -1,5 +1,6 @@
 import { FaIcon } from '@atomic/atm.fa-icon';
 import type { Quest, QuestStatus } from '@domain/model/quest.model';
+import { RiEditLine } from 'react-icons/ri';
 import { style } from './quest-card.component.style';
 import { ADVANCE_LABEL, QUEST_DIFFICULTY_LABEL, formatQuestAge } from './quest-presentation';
 
@@ -7,16 +8,28 @@ interface QuestCardProps {
   quest: Quest;
   columnStatus: QuestStatus;
   onAdvance: (quest: Quest) => void;
+  onEdit?: (quest: Quest) => void;
 }
 
 export function QuestCard(props: QuestCardProps) {
-  const { quest, columnStatus, onAdvance } = props;
+  const { quest, columnStatus, onAdvance, onEdit } = props;
   const advanceLabel = ADVANCE_LABEL[columnStatus];
   const classes = style({ columnStatus });
 
   return (
     <article className={classes.card()}>
-      <h3 className={classes.title()}>{quest.title}</h3>
+      <div className="flex items-start justify-between gap-xs">
+        <h3 className={classes.title()}>{quest.title}</h3>
+        {onEdit && (
+          <button
+            type="button"
+            onClick={() => onEdit(quest)}
+            className="text-neutral hover:text-primary transition-colors cursor-pointer p-1"
+            aria-label={`Editar missão ${quest.title}`}>
+            <RiEditLine className="w-4 h-4" />
+          </button>
+        )}
+      </div>
       <p className={classes.description()}>{quest.description}</p>
       <div className={classes.tags()}>
         <span className={classes.difficulty()}>{QUEST_DIFFICULTY_LABEL[quest.difficulty]}</span>

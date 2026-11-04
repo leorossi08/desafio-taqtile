@@ -9,6 +9,7 @@ import {
   type QuestData,
   type QuestInput,
   type QuestStatus,
+  type UpdateQuestInput,
 } from '#domain/model/quests.model.js';
 
 const EXTERNAL_ID_PREFIX = 'q_';
@@ -28,6 +29,34 @@ export const QuestsDbDatasource = {
       .returning();
 
     return toQuestData(quest!);
+  },
+
+  async update(id: string, input: UpdateQuestInput): Promise<QuestData | null> {
+    const values: Partial<QuestEntity> = {};
+    if (input.title !== undefined) {
+      values.title = input.title;
+    }
+    if (input.description !== undefined) {
+      values.description = input.description;
+    }
+    if (input.status !== undefined) {
+      values.status = input.status;
+    }
+    if (input.difficulty !== undefined) {
+      values.difficulty = input.difficulty;
+    }
+
+    if (Object.keys(values).length === 0) {
+      return this.findOneById(id);
+    }
+
+    const [quest] = await dbClient
+      .update(questTable)
+      .set(values)
+      .where(and(eq(questTable.id, id), isNull(questTable.deletedAt)))
+      .returning();
+
+    return quest ? toQuestData(quest) : null;
   },
 
   async findOneById(id: string): Promise<QuestData | null> {

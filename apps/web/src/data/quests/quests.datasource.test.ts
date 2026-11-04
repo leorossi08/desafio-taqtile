@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createQuest, listQuests } from './quests.datasource';
+import { createQuest, listQuests, updateQuest } from './quests.datasource';
 
 const QUEST_RESPONSE = {
   id: 'q_1',
@@ -97,5 +97,22 @@ describe('createQuest', () => {
     );
     expect(result.difficulty).toBe('high');
     expect(result.xpReward).toBe(50);
+  });
+});
+
+describe('updateQuest', () => {
+  it('PATCHes the input as JSON and returns the parsed quest', async () => {
+    mockFetchOnce({ ...QUEST_RESPONSE, title: 'Updated Title' });
+
+    const result = await updateQuest('q_1', { title: 'Updated Title' });
+
+    expect(fetch).toHaveBeenCalledWith(
+      expect.stringMatching(/\/api\/v1\/quests\/q_1$/),
+      expect.objectContaining({
+        method: 'PATCH',
+        body: JSON.stringify({ title: 'Updated Title' }),
+      }),
+    );
+    expect(result.title).toBe('Updated Title');
   });
 });

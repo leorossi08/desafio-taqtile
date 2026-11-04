@@ -2,6 +2,7 @@ import { ApiError } from '@core/http/http-client';
 import type { Quest } from '@domain/model/quest.model';
 import { useCreateQuest } from '@domain/quests/use-create-quest.use-case';
 import { useListQuests } from '@domain/quests/use-list-quests.use-case';
+import { useUpdateQuest } from '@domain/quests/use-update-quest.use-case';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -15,8 +16,13 @@ vi.mock('@domain/quests/use-create-quest.use-case', () => ({
   useCreateQuest: vi.fn(),
 }));
 
+vi.mock('@domain/quests/use-update-quest.use-case', () => ({
+  useUpdateQuest: vi.fn(),
+}));
+
 const useListQuestsMock = vi.mocked(useListQuests);
 const useCreateQuestMock = vi.mocked(useCreateQuest);
+const useUpdateQuestMock = vi.mocked(useUpdateQuest);
 
 const OPEN_QUEST: Quest = {
   id: 'q_1',
@@ -30,12 +36,15 @@ const OPEN_QUEST: Quest = {
 
 const refetch = vi.fn();
 const createQuest = vi.fn();
+const updateQuest = vi.fn();
 
 beforeEach(() => {
   refetch.mockReset();
   createQuest.mockReset();
+  updateQuest.mockReset();
   useListQuestsMock.mockReturnValue({ quests: [OPEN_QUEST], isLoading: false, error: null, refetch });
   useCreateQuestMock.mockReturnValue({ createQuest, isLoading: false, error: null });
+  useUpdateQuestMock.mockReturnValue({ updateQuest, isLoading: false, error: null });
 });
 
 describe('QuestBoardPage', () => {
@@ -79,14 +88,35 @@ describe('QuestBoardPage', () => {
     expect(screen.getByRole('heading', { name: 'Pergaminhos Novos' })).toBeInTheDocument();
   });
 
-  it('moves a quest to the next column when advanced, without calling the backend', async () => {
+  it('moves a quest to the next column when advanced and persists via updateQuest', async () => {
     const user = userEvent.setup();
+    updateQuest.mockResolvedValue({ ...OPEN_QUEST, status: 'in_progress' });
     render(<QuestBoardPage />);
 
     await user.click(screen.getByRole('button', { name: 'Aceitar missão' }));
 
+    expect(updateQuest).toHaveBeenCalledWith('q_1', { status: 'in_progress' });
     expect(screen.getByRole('button', { name: 'Selar a vitória' })).toBeInTheDocument();
-    expect(createQuest).not.toHaveBeenCalled();
+  });
+
+  it('opens edit modal and updates quest on save', async () => {
+    const user = userEvent.setup();
+    updateQuest.mockResolvedValue({ ...OPEN_QUEST, title: 'Título editado' });
+    render(<QuestBoardPage />);
+
+    await user.click(screen.getByRole('button', { name: `Editar missão ${OPEN_QUEST.title}` }));
+    expect(screen.getByRole('heading', { name: 'Editar missão' })).toBeInTheDocument();
+
+    await user.clear(screen.getByLabelText('Título da missão'));
+    await user.type(screen.getByLabelText('Título da missão'), 'Título editado');
+    await user.click(screen.getByRole('button', { name: 'Salvar alterações' }));
+
+    expect(updateQuest).toHaveBeenCalledWith('q_1', {
+      title: 'Título editado',
+      description: OPEN_QUEST.description,
+      difficulty: OPEN_QUEST.difficulty,
+    });
+    expect(refetch).toHaveBeenCalledTimes(1);
   });
 
   it('creates a quest and refetches the board on success', async () => {

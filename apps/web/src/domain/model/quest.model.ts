@@ -17,6 +17,13 @@ export interface QuestInput {
   difficulty?: QuestDifficulty;
 }
 
+export interface UpdateQuestInput {
+  title?: string;
+  description?: string;
+  status?: QuestStatus;
+  difficulty?: QuestDifficulty;
+}
+
 export interface PageInfo {
   limit: number;
   offset: number;
