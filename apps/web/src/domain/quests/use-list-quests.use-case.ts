@@ -5,6 +5,10 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 const BOARD_SIZE = 100;
 
+interface UseListQuestsParams {
+  search?: string;
+}
+
 interface UseListQuestsResult {
   quests: Quest[];
   isLoading: boolean;
@@ -12,7 +16,7 @@ interface UseListQuestsResult {
   refetch: () => void;
 }
 
-export function useListQuests(): UseListQuestsResult {
+export function useListQuests(params: UseListQuestsParams = {}): UseListQuestsResult {
   const [quests, setQuests] = useState<Quest[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<ApiError | null>(null);
@@ -28,7 +32,7 @@ export function useListQuests(): UseListQuestsResult {
     setError(null);
 
     try {
-      const result = await listQuests({ limit: BOARD_SIZE }, request.signal);
+      const result = await listQuests({ limit: BOARD_SIZE, search: params.search }, request.signal);
       if (!request.signal.aborted) {
         setQuests(result.nodes);
       }
@@ -41,7 +45,7 @@ export function useListQuests(): UseListQuestsResult {
         setIsLoading(false);
       }
     }
-  }, []);
+  }, [params.search]);
 
   useEffect(() => {
     load();

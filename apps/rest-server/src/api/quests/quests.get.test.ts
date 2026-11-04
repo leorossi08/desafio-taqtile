@@ -54,4 +54,34 @@ describe('GET /quests', () => {
     expect(response.data.count).toBe(3);
     checkPage(response.data.pageInfo, { limit: 2, hasNextPage: true });
   });
+
+  it('should filter quests by search matching title (case-insensitive)', async () => {
+    const dragonQuest = await QuestsSeed.insert({ title: 'Derrotar o Dragão Vermelho' });
+    await QuestsSeed.insert({ title: 'Explorar as Catacumbas' });
+
+    const response = await requestMaker.get({ endpoint, query: { search: 'dragão' } });
+
+    expect(response.data.count).toBe(1);
+    checkQuests(response.data.nodes, [dragonQuest]);
+  });
+
+  it('should safely escape SQL special characters in search', async () => {
+    const specialQuest = await QuestsSeed.insert({ title: 'Quest 100% Completa_Final' });
+    await QuestsSeed.insert({ title: 'Quest 100 Completa Final' });
+
+    const response = await requestMaker.get({ endpoint, query: { search: '100%' } });
+
+    expect(response.data.count).toBe(1);
+    checkQuests(response.data.nodes, [specialQuest]);
+  });
+
+  it('should combine search with status filter', async () => {
+    const openDragon = await QuestsSeed.insert({ title: 'Enfrentar Dragão', status: 'open' });
+    await QuestsSeed.insert({ title: 'Enfrentar Dragão', status: 'resolved' });
+
+    const response = await requestMaker.get({ endpoint, query: { search: 'dragão', status: 'open' } });
+
+    expect(response.data.count).toBe(1);
+    checkQuests(response.data.nodes, [openDragon]);
+  });
 });

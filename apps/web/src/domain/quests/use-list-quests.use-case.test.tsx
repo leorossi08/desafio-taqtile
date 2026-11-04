@@ -43,6 +43,23 @@ describe('useListQuests', () => {
     expect(result.current.error).toBeNull();
   });
 
+  it('passes search param to listQuests', async () => {
+    listQuestsMock.mockResolvedValue({
+      nodes: [QUEST],
+      count: 1,
+      pageInfo: { limit: 100, offset: 0, hasNextPage: false, hasPreviousPage: false },
+    });
+
+    renderHook(() => useListQuests({ search: 'dragão' }));
+
+    await waitFor(() =>
+      expect(listQuestsMock).toHaveBeenCalledWith(
+        expect.objectContaining({ limit: 100, search: 'dragão' }),
+        expect.any(AbortSignal),
+      ),
+    );
+  });
+
   it('sets the ApiError the datasource rejected with', async () => {
     listQuestsMock.mockRejectedValue(new ApiError('deu ruim'));
 

@@ -1,7 +1,7 @@
 import type { PageInput, Paginated } from '@repo/core/pagination';
 import { buildPageInfo } from '@repo/core/pagination';
 import { DatabaseIdGenerator, dbClient, type QuestEntity, questTable } from '@repo/db';
-import { and, count, eq, isNull } from 'drizzle-orm';
+import { and, count, desc, eq, ilike, isNull } from 'drizzle-orm';
 import { z } from 'zod';
 import {
   QUEST_DIFFICULTIES,
@@ -74,22 +74,48 @@ export const QuestsDbDatasource = {
     return quest ? toQuestData(quest) : null;
   },
 
-  async findMany(status: QuestStatus | undefined, page: PageInput): Promise<Paginated<QuestData>> {
+  async findMany(filters: FindQuestsFilters | undefined, page: PageInput): Promise<Paginated<QuestData>> {
     const offset = page.offset ?? 0;
+    const where = buildQuestsWhere(filters);
 
     const [nodes, totalItems] = await Promise.all([
-      dbClient.query.questTable.findMany({
-        where: status ? { status, deletedAt: { isNull: true } } : { deletedAt: { isNull: true } },
-        orderBy: { createdAt: 'desc' },
-        limit: page.limit,
-        offset,
-      }),
-      countActiveQuests(status),
+      dbClient
+        .select()
+        .from(questTable)
+        .where(where)
+        .orderBy(desc(questTable.createdAt))
+        .limit(page.limit)
+        .offset(offset),
+      countActiveQuests(filters),
     ]);
 
     return { nodes: nodes.map(toQuestData), count: totalItems, pageInfo: buildPageInfo(page, totalItems) };
   },
 };
+
+export interface FindQuestsFilters {
+  status?: QuestStatus;
+  search?: string;
+}
+
+function escapeLike(text: string): string {
+  return text.replace(/[%_\\]/g, '\\$&');
+}
+
+function buildQuestsWhere(filters?: FindQuestsFilters) {
+  const conditions = [isNull(questTable.deletedAt)];
+
+  if (filters?.status) {
+    conditions.push(eq(questTable.status, filters.status));
+  }
+
+  if (filters?.search && filters.search.trim().length > 0) {
+    const escaped = escapeLike(filters.search.trim());
+    conditions.push(ilike(questTable.title, `%${escaped}%`));
+  }
+
+  return and(...conditions);
+}
 
 function toQuestData(entity: QuestEntity): QuestData {
   return {
@@ -102,10 +128,19 @@ function toQuestData(entity: QuestEntity): QuestData {
   };
 }
 
-async function countActiveQuests(status?: QuestStatus): Promise<number> {
-  const activeFilter = isNull(questTable.deletedAt);
-  const where = status ? and(activeFilter, eq(questTable.status, status)) : activeFilter;
+async function countActiveQuests(filters?: FindQuestsFilters): Promise<number> {
+  const conditions = [isNull(questTable.deletedAt)];
+  if (filters?.status) {
+    conditions.push(eq(questTable.status, filters.status));
+  }
+  if (filters?.search && filters.search.trim().length > 0) {
+    const escaped = escapeLike(filters.search.trim());
+    conditions.push(ilike(questTable.title, `%${escaped}%`));
+  }
 
-  const [row] = await dbClient.select({ value: count() }).from(questTable).where(where);
+  const [row] = await dbClient
+    .select({ value: count() })
+    .from(questTable)
+    .where(and(...conditions));
   return row!.value;
 }

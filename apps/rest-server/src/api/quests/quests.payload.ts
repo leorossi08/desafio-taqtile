@@ -49,6 +49,7 @@ export const UpdateQuestRequest = z
 
 export const QuestsQuery = PageRequest.safeExtend({
   status: QuestStatusEnum.optional(),
+  search: z.string().trim().max(100).optional(),
 }) satisfies ZodType<ListQuestsInput>;
 
 export const QuestsResponse = PaginatedResponse(QuestResponse).meta({ id: 'QuestsResponse' }) satisfies ZodType<

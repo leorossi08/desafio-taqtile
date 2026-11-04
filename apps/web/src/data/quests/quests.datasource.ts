@@ -4,6 +4,7 @@ import { paginatedQuestSchema, questSchema } from './quest.schema';
 
 interface ListQuestsParams {
   status?: QuestStatus;
+  search?: string;
   limit?: number;
   offset?: number;
 }
@@ -12,6 +13,9 @@ export async function listQuests(params: ListQuestsParams = {}, signal?: AbortSi
   const query = new URLSearchParams();
   if (params.status) {
     query.set('status', params.status);
+  }
+  if (params.search && params.search.trim()) {
+    query.set('search', params.search.trim());
   }
   if (params.limit != null) {
     query.set('limit', String(params.limit));

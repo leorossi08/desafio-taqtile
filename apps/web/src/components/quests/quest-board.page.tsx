@@ -7,7 +7,7 @@ import { useCreateQuest } from '@domain/quests/use-create-quest.use-case';
 import { useDeleteQuest } from '@domain/quests/use-delete-quest.use-case';
 import { useListQuests } from '@domain/quests/use-list-quests.use-case';
 import { useUpdateQuest } from '@domain/quests/use-update-quest.use-case';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { CreateQuestModal } from './create-quest-modal.component';
 import { DeleteQuestModal } from './delete-quest-modal.component';
 import { EditQuestModal } from './edit-quest-modal.component';
@@ -17,7 +17,17 @@ import { QuestPlayerHud } from './quest-player-hud.component';
 import { NEXT_STATUS, QUEST_STATUS_COLUMNS } from './quest-presentation';
 
 const QuestBoardPage = () => {
-  const { quests, isLoading, error, refetch } = useListQuests();
+  const [searchTerm, setSearchTerm] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(searchTerm);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [searchTerm]);
+
+  const { quests, isLoading, error, refetch } = useListQuests({ search: debouncedSearch });
   const { createQuest, isLoading: isCreating, error: createError } = useCreateQuest();
   const { updateQuest, isLoading: isUpdating, error: updateError } = useUpdateQuest();
   const { deleteQuest, isLoading: isDeleting, error: deleteError } = useDeleteQuest();
@@ -85,7 +95,11 @@ const QuestBoardPage = () => {
   return (
     <Grid className="max-w-[1100px] py-lg">
       <Col sm={12} className="mb-lg">
-        <QuestBoardHeader onCreateClick={() => setIsCreateModalOpen(true)} />
+        <QuestBoardHeader
+          onCreateClick={() => setIsCreateModalOpen(true)}
+          searchValue={searchTerm}
+          onSearchChange={setSearchTerm}
+        />
       </Col>
 
       <Col sm={12} className="mb-lg">

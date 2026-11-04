@@ -48,6 +48,21 @@ describe('listQuests', () => {
     );
   });
 
+  it('builds the query string including search parameter', async () => {
+    mockFetchOnce({
+      nodes: [],
+      count: 0,
+      pageInfo: { limit: 10, offset: 0, hasNextPage: false, hasPreviousPage: false },
+    });
+
+    await listQuests({ search: 'dragão', limit: 10 });
+
+    expect(fetch).toHaveBeenCalledWith(
+      expect.stringMatching(/\/api\/v1\/quests\?search=drag%C3%A3o&limit=10$/),
+      expect.anything(),
+    );
+  });
+
   it('throws when the response does not match the Quest schema', async () => {
     mockFetchOnce({
       nodes: [{ ...QUEST_RESPONSE, status: 'not-a-real-status' }],

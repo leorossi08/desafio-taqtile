@@ -142,6 +142,16 @@ describe('QuestBoardPage', () => {
     expect(refetch).toHaveBeenCalledTimes(1);
   });
 
+  it('filters quests when typing in search input', async () => {
+    const user = userEvent.setup();
+    render(<QuestBoardPage />);
+
+    const searchInput = screen.getByLabelText('Buscar missões por título');
+    await user.type(searchInput, 'dragão');
+
+    expect(searchInput).toHaveValue('dragão');
+  });
+
   it('creates a quest and refetches the board on success', async () => {
     const user = userEvent.setup();
     createQuest.mockResolvedValue({ ...OPEN_QUEST, id: 'q_2', title: 'Nova missão criada' });
