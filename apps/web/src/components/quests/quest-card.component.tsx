@@ -10,15 +10,23 @@ interface QuestCardProps {
   onAdvance: (quest: Quest) => void;
   onEdit?: (quest: Quest) => void;
   onDelete?: (quest: Quest) => void;
+  draggable?: boolean;
 }
 
 export function QuestCard(props: QuestCardProps) {
-  const { quest, columnStatus, onAdvance, onEdit, onDelete } = props;
+  const { quest, columnStatus, onAdvance, onEdit, onDelete, draggable = true } = props;
   const advanceLabel = ADVANCE_LABEL[columnStatus];
   const classes = style({ columnStatus });
 
   return (
-    <article className={classes.card()}>
+    // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions
+    <article
+      draggable={draggable}
+      onDragStart={e => {
+        e.dataTransfer.setData('text/plain', quest.id);
+        e.dataTransfer.effectAllowed = 'move';
+      }}
+      className={`${classes.card()} cursor-grab active:cursor-grabbing`}>
       <div className="flex items-start justify-between gap-xs">
         <h3 className={classes.title()}>{quest.title}</h3>
         <div className="flex items-center gap-xs">

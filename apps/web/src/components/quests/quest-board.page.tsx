@@ -56,6 +56,19 @@ const QuestBoardPage = () => {
     }
   };
 
+  const handleDropQuest = async (questId: string, targetStatus: QuestStatus) => {
+    const quest = quests.find(q => q.id === questId);
+    if (!quest || effectiveStatus(quest) === targetStatus) {
+      return;
+    }
+
+    setStatusOverrides(previous => ({ ...previous, [questId]: targetStatus }));
+    const updated = await updateQuest(questId, { status: targetStatus });
+    if (updated) {
+      refetch();
+    }
+  };
+
   const columns = useMemo(
     () =>
       QUEST_STATUS_COLUMNS.map(column => ({
@@ -134,6 +147,7 @@ const QuestBoardPage = () => {
                 onAdvance={handleAdvance}
                 onEdit={setEditingQuest}
                 onDelete={setDeletingQuest}
+                onDropQuest={handleDropQuest}
               />
             ))}
           </div>

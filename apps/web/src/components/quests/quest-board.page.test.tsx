@@ -4,7 +4,7 @@ import { useCreateQuest } from '@domain/quests/use-create-quest.use-case';
 import { useDeleteQuest } from '@domain/quests/use-delete-quest.use-case';
 import { useListQuests } from '@domain/quests/use-list-quests.use-case';
 import { useUpdateQuest } from '@domain/quests/use-update-quest.use-case';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import QuestBoardPage from './quest-board.page';
@@ -150,6 +150,25 @@ describe('QuestBoardPage', () => {
     await user.type(searchInput, 'dragão');
 
     expect(searchInput).toHaveValue('dragão');
+  });
+
+  it('moves quest to target column via drag and drop', async () => {
+    updateQuest.mockResolvedValue({ ...OPEN_QUEST, status: 'resolved' });
+    render(<QuestBoardPage />);
+
+    const column = screen.getByLabelText('Lendas Concluídas');
+    const dataTransfer = {
+      data: { 'text/plain': 'q_1' } as Record<string, string>,
+      setData: vi.fn(),
+      getData: (key: string) => dataTransfer.data[key],
+      effectAllowed: 'move',
+      dropEffect: 'move',
+    };
+
+    fireEvent.dragOver(column, { dataTransfer });
+    fireEvent.drop(column, { dataTransfer });
+
+    expect(updateQuest).toHaveBeenCalledWith('q_1', { status: 'resolved' });
   });
 
   it('creates a quest and refetches the board on success', async () => {
