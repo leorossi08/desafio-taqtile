@@ -2,7 +2,13 @@ import { FaIcon } from '@atomic/atm.fa-icon';
 import type { Quest, QuestStatus } from '@domain/model/quest.model';
 import { RiArrowLeftLine, RiArrowRightLine, RiDeleteBinLine, RiEditLine, RiFileCopyLine } from 'react-icons/ri';
 import { style } from './quest-card.component.style';
-import { ADVANCE_LABEL, QUEST_DIFFICULTY_LABEL, formatQuestAge } from './quest-presentation';
+import {
+  ADVANCE_LABEL,
+  QUEST_DIFFICULTY_LABEL,
+  formatQuestAge,
+  formatQuestDueDate,
+  isQuestOverdue,
+} from './quest-presentation';
 
 interface QuestCardProps {
   quest: Quest;
@@ -30,6 +36,7 @@ export function QuestCard(props: QuestCardProps) {
   } = props;
   const advanceLabel = ADVANCE_LABEL[columnStatus];
   const classes = style({ columnStatus });
+  const isOverdue = isQuestOverdue(quest);
 
   return (
     // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions
@@ -39,7 +46,9 @@ export function QuestCard(props: QuestCardProps) {
         e.dataTransfer.setData('text/plain', quest.id);
         e.dataTransfer.effectAllowed = 'move';
       }}
-      className={`${classes.card()} cursor-grab active:cursor-grabbing`}>
+      className={`${classes.card()} ${
+        isOverdue ? 'border-feedback-danger/60 ring-1 ring-feedback-danger/30' : ''
+      } cursor-grab active:cursor-grabbing`}>
       <div className="flex items-start justify-between gap-xs">
         <h3 className={classes.title()}>{quest.title}</h3>
         <div className="flex items-center gap-xs">
@@ -93,13 +102,21 @@ export function QuestCard(props: QuestCardProps) {
       <p className={classes.description()}>{quest.description}</p>
       <div className={classes.tags()}>
         <span className={classes.difficulty()}>{QUEST_DIFFICULTY_LABEL[quest.difficulty]}</span>
+        {isOverdue && (
+          <span className="rounded-full bg-feedback-danger/10 border border-feedback-danger text-feedback-danger px-[8px] py-[1px] text-xs font-bold flex items-center gap-1">
+            ⚠️ Atrasada
+          </span>
+        )}
       </div>
       <div className={classes.footer()}>
         <span className={classes.meta()}>
           <FaIcon.StarFull className={classes.xpIcon()} />
           {quest.xpReward} XP
         </span>
-        <span className={classes.meta()}>{formatQuestAge(quest.createdAt)}</span>
+        <div className="flex flex-col items-end gap-[2px]">
+          {quest.dueDate && <span className={classes.meta()}>{formatQuestDueDate(quest.dueDate)}</span>}
+          <span className={classes.meta()}>{formatQuestAge(quest.createdAt)}</span>
+        </div>
       </div>
       {advanceLabel ? (
         <button type="button" onClick={() => onAdvance(quest)} className={classes.advanceButton()}>

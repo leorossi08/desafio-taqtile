@@ -17,6 +17,7 @@ export const questTable = pgTable('quest', {
     .notNull()
     .defaultNow()
     .$onUpdate(() => new Date()),
+  dueDate: timestamp('due_date', { withTimezone: true, precision: 6 }),
   deletedAt: timestamp({ withTimezone: true, precision: 6 }),
 });
 

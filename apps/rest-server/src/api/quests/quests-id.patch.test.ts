@@ -65,6 +65,18 @@ describe('PATCH /quests/:id', () => {
     checkQuest(response.data, { ...questDb, difficulty: 'high' });
   });
 
+  it('should update dueDate successfully', async () => {
+    const questDb = await QuestsSeed.insert();
+    const newDueDate = new Date('2026-11-20T10:00:00.000Z');
+
+    const response = await requestMaker.patch({
+      endpoint: `${API_PREFIX}/quests/${questDb.id}`,
+      body: { dueDate: newDueDate.toISOString() as any },
+    });
+
+    expect(new Date(response.data.dueDate!)).toEqual(newDueDate);
+  });
+
   it('should give a 404 error if quest does not exist', async () => {
     const response = await requestMaker.patch({
       endpoint: `${API_PREFIX}/quests/q_missing`,

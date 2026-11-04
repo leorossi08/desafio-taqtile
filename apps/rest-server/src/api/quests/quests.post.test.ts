@@ -2,7 +2,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, mock, spyOn } fro
 import { DatabaseIdGenerator, dbClient } from '@repo/db';
 import { clearDatabase } from '@repo/db/test';
 import { API_PREFIX } from '#api/rest.config.js';
-import type { Quest, QuestInput } from '#domain/model/quests.model.js';
+import type { Quest } from '#domain/model/quests.model.js';
 import { checkErrors } from '#test/checkers/checker.test.js';
 import { checkQuest } from '#test/checkers/quests.checker.test.js';
 import { ValidationError } from '#test/checkers/validation.error.test.js';
@@ -13,7 +13,7 @@ describe('POST /quests', () => {
   const questId = 'q_123';
   const invalidDataMessage = 'Os dados enviados são inválidos. Por favor, reveja as informações.';
 
-  let requestMaker: RequestMaker<Quest, QuestInput>;
+  let requestMaker: RequestMaker<Quest, any>;
 
   beforeAll(() => {
     requestMaker = new RequestMaker();
@@ -40,6 +40,7 @@ describe('POST /quests', () => {
       description: body.description,
       status: 'open',
       difficulty: 'normal',
+      dueDate: null,
       internalId: expect.any(Number),
       createdAt: expect.any(Date),
       updatedAt: expect.any(Date),
@@ -60,6 +61,20 @@ describe('POST /quests', () => {
     expect(questDb.difficulty).toBe('high');
     expect(response.data.difficulty).toBe('high');
     expect(response.data.xpReward).toBe(50);
+  });
+
+  it('should create quest with optional dueDate', async () => {
+    const dueDate = new Date('2026-12-31T23:59:59.000Z');
+    const body = {
+      title: 'Time-sensitive mission',
+      description: 'Finish before deadline',
+      dueDate: dueDate.toISOString(),
+    };
+    const response = await requestMaker.post({ endpoint, body });
+
+    const questDb = (await dbClient.query.questTable.findFirst({ where: { id: questId } }))!;
+    expect(questDb.dueDate).toEqual(dueDate);
+    expect(new Date(response.data.dueDate!)).toEqual(dueDate);
   });
 
   it('should give an error if difficulty is invalid', async () => {

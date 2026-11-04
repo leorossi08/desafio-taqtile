@@ -25,6 +25,7 @@ export function CreateQuestModal(props: CreateQuestModalProps) {
   const [title, setTitle] = useState(props.initialValues?.title ?? '');
   const [description, setDescription] = useState(props.initialValues?.description ?? '');
   const [difficulty, setDifficulty] = useState<QuestDifficulty>(props.initialValues?.difficulty ?? 'normal');
+  const [dueDate, setDueDate] = useState(props.initialValues?.dueDate ? props.initialValues.dueDate.slice(0, 10) : '');
   const [submitAttempted, setSubmitAttempted] = useState(false);
   const titleRef = useRef<HTMLInputElement>(null);
   const descriptionRef = useRef<HTMLTextAreaElement>(null);
@@ -34,6 +35,7 @@ export function CreateQuestModal(props: CreateQuestModalProps) {
       setTitle(props.initialValues?.title ?? '');
       setDescription(props.initialValues?.description ?? '');
       setDifficulty(props.initialValues?.difficulty ?? 'normal');
+      setDueDate(props.initialValues?.dueDate ? props.initialValues.dueDate.slice(0, 10) : '');
       setSubmitAttempted(false);
     }
   }, [props.opened, props.initialValues]);
@@ -61,11 +63,13 @@ export function CreateQuestModal(props: CreateQuestModalProps) {
       title: title.trim(),
       description: description.trim(),
       difficulty,
+      ...(dueDate ? { dueDate: new Date(`${dueDate}T23:59:59.000Z`).toISOString() } : {}),
     });
     if (succeeded) {
       setTitle('');
       setDescription('');
       setDifficulty('normal');
+      setDueDate('');
       setSubmitAttempted(false);
     }
   };
@@ -133,6 +137,17 @@ export function CreateQuestModal(props: CreateQuestModalProps) {
               <option value="normal">{QUEST_DIFFICULTY_LABEL.normal}</option>
               <option value="high">{QUEST_DIFFICULTY_LABEL.high}</option>
             </select>
+          </Col>
+          <Col sm={12} className="mb-md">
+            <InputLabel htmlFor="quest-due-date">Prazo (opcional)</InputLabel>
+            <input
+              type="date"
+              id="quest-due-date"
+              aria-label="Prazo"
+              value={dueDate}
+              onChange={event => setDueDate(event.target.value)}
+              className="h-[44px] w-full rounded-[4px] border border-background-strong bg-[#f5ecd6] px-sm font-primary text-sm text-neutral-strong transition-all hover:ring-2 hover:ring-primary/50 focus:border-primary/50 focus:outline-hidden dark:border-background-strong/40 dark:bg-background cursor-pointer"
+            />
           </Col>
           <Col sm={12}>
             <Button type="submit" variant="cta" expanded loading={props.isLoading}>

@@ -3,7 +3,9 @@ import {
   QUEST_DIFFICULTY_LABEL,
   calculatePlayerProgress,
   formatQuestAge,
+  formatQuestDueDate,
   getLevelTitle,
+  isQuestOverdue,
   sortQuestsByXp,
 } from './quest-presentation';
 
@@ -92,6 +94,34 @@ describe('quest-presentation', () => {
       expect(getLevelTitle(4)).toBe('Mestre');
       expect(getLevelTitle(5)).toBe('Lenda');
       expect(getLevelTitle(10)).toBe('Lenda');
+    });
+  });
+
+  describe('isQuestOverdue', () => {
+    it('returns false when no dueDate is present', () => {
+      expect(isQuestOverdue({ status: 'open' })).toBe(false);
+    });
+
+    it('returns false when quest is resolved even if due date is in the past', () => {
+      const past = new Date(Date.now() - 100000).toISOString();
+      expect(isQuestOverdue({ status: 'resolved', dueDate: past })).toBe(false);
+    });
+
+    it('returns true when quest is open or in_progress and dueDate is past', () => {
+      const past = new Date(Date.now() - 100000).toISOString();
+      expect(isQuestOverdue({ status: 'open', dueDate: past })).toBe(true);
+      expect(isQuestOverdue({ status: 'in_progress', dueDate: past })).toBe(true);
+    });
+
+    it('returns false when dueDate is in the future', () => {
+      const future = new Date(Date.now() + 100000).toISOString();
+      expect(isQuestOverdue({ status: 'open', dueDate: future })).toBe(false);
+    });
+  });
+
+  describe('formatQuestDueDate', () => {
+    it('formats UTC ISO date string to pt-BR date format', () => {
+      expect(formatQuestDueDate('2026-12-25T00:00:00.000Z')).toBe('Prazo: 25/12/2026');
     });
   });
 });

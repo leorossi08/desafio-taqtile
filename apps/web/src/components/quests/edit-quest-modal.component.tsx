@@ -25,6 +25,7 @@ export function EditQuestModal(props: EditQuestModalProps) {
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [difficulty, setDifficulty] = useState<QuestDifficulty>('normal');
+  const [dueDate, setDueDate] = useState('');
   const [submitAttempted, setSubmitAttempted] = useState(false);
   const titleRef = useRef<HTMLInputElement>(null);
   const descriptionRef = useRef<HTMLTextAreaElement>(null);
@@ -34,6 +35,7 @@ export function EditQuestModal(props: EditQuestModalProps) {
       setTitle(props.quest.title);
       setDescription(props.quest.description);
       setDifficulty(props.quest.difficulty);
+      setDueDate(props.quest.dueDate ? props.quest.dueDate.slice(0, 10) : '');
       setSubmitAttempted(false);
     }
   }, [props.quest, props.opened]);
@@ -57,11 +59,18 @@ export function EditQuestModal(props: EditQuestModalProps) {
       return;
     }
 
-    const succeeded = await props.onSubmit(props.quest.id, {
+    const payload: UpdateQuestInput = {
       title: title.trim(),
       description: description.trim(),
       difficulty,
-    });
+    };
+    if (dueDate) {
+      payload.dueDate = new Date(`${dueDate}T23:59:59.000Z`).toISOString();
+    } else if (props.quest.dueDate) {
+      payload.dueDate = null;
+    }
+
+    const succeeded = await props.onSubmit(props.quest.id, payload);
     if (succeeded) {
       setSubmitAttempted(false);
     }
@@ -130,6 +139,17 @@ export function EditQuestModal(props: EditQuestModalProps) {
               <option value="normal">{QUEST_DIFFICULTY_LABEL.normal}</option>
               <option value="high">{QUEST_DIFFICULTY_LABEL.high}</option>
             </select>
+          </Col>
+          <Col sm={12} className="mb-md">
+            <InputLabel htmlFor="edit-quest-due-date">Prazo (opcional)</InputLabel>
+            <input
+              type="date"
+              id="edit-quest-due-date"
+              aria-label="Prazo"
+              value={dueDate}
+              onChange={event => setDueDate(event.target.value)}
+              className="h-[44px] w-full rounded-[4px] border border-background-strong bg-[#f5ecd6] px-sm font-primary text-sm text-neutral-strong transition-all hover:ring-2 hover:ring-primary/50 focus:border-primary/50 focus:outline-hidden dark:border-background-strong/40 dark:bg-background cursor-pointer"
+            />
           </Col>
           <Col sm={12}>
             <Button type="submit" variant="cta" expanded loading={props.isLoading}>

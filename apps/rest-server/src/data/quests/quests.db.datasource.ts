@@ -45,6 +45,9 @@ export const QuestsDbDatasource = {
     if (input.difficulty !== undefined) {
       values.difficulty = input.difficulty;
     }
+    if (input.dueDate !== undefined) {
+      values.dueDate = input.dueDate;
+    }
 
     if (Object.keys(values).length === 0) {
       return this.findOneById(id);
@@ -124,6 +127,7 @@ function toQuestData(entity: QuestEntity): QuestData {
     description: entity.description,
     status: StatusColumn.parse(entity.status),
     difficulty: DifficultyColumn.parse(entity.difficulty),
+    dueDate: entity.dueDate,
     createdAt: entity.createdAt,
   };
 }

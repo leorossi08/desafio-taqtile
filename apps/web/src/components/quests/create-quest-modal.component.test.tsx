@@ -127,4 +127,23 @@ describe('CreateQuestModal', () => {
     expect(screen.getByLabelText('Descrição')).toHaveValue('Derrote a besta');
     expect(screen.getByLabelText('Dificuldade')).toHaveValue('high');
   });
+
+  it('submits with dueDate when date is provided', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn().mockResolvedValue(true);
+    render(<CreateQuestModal opened onClose={vi.fn()} onSubmit={onSubmit} isLoading={false} />);
+
+    await user.type(screen.getByLabelText('Título da missão'), 'Missão com prazo');
+    await user.type(screen.getByLabelText('Descrição'), 'Concluir no prazo');
+    const dateInput = screen.getByLabelText('Prazo');
+    await user.type(dateInput, '2026-12-31');
+    await user.click(screen.getByRole('button', { name: 'Publicar missão' }));
+
+    expect(onSubmit).toHaveBeenCalledWith({
+      title: 'Missão com prazo',
+      description: 'Concluir no prazo',
+      difficulty: 'normal',
+      dueDate: '2026-12-31T23:59:59.000Z',
+    });
+  });
 });

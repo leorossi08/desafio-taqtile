@@ -407,4 +407,23 @@ describe('QuestBoardPage', () => {
     expect(updateQuest).toHaveBeenCalledWith('q_1', { status: 'in_progress' });
     expect(await screen.findByText(`Missão "${OPEN_QUEST.title}" movida para Em Jornada.`)).toBeInTheDocument();
   });
+
+  it('highlights overdue cards with an alert badge', () => {
+    const overdueQuest: Quest = {
+      ...OPEN_QUEST,
+      id: 'q_overdue',
+      title: 'Missão Atrasada',
+      dueDate: new Date(Date.now() - 1000000).toISOString(),
+    };
+    useListQuestsMock.mockReturnValue({
+      quests: [overdueQuest],
+      isLoading: false,
+      error: null,
+      refetch,
+    });
+
+    render(<QuestBoardPage />);
+
+    expect(screen.getByText('⚠️ Atrasada')).toBeInTheDocument();
+  });
 });

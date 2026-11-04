@@ -39,6 +39,18 @@ export function formatQuestAge(createdAt: string): string {
   return `Aberta há ${formatDistanceToNow(new Date(createdAt), { locale: ptBR })}`;
 }
 
+export function isQuestOverdue(quest: { dueDate?: string | null; status: QuestStatus }): boolean {
+  if (!quest.dueDate || quest.status === 'resolved') {
+    return false;
+  }
+  return new Date(quest.dueDate).getTime() < Date.now();
+}
+
+export function formatQuestDueDate(dueDate: string): string {
+  const date = new Date(dueDate);
+  return `Prazo: ${date.toLocaleDateString('pt-BR', { timeZone: 'UTC' })}`;
+}
+
 export function calculatePlayerProgress(quests: Array<{ status: QuestStatus; xpReward: number }>) {
   const totalXp = quests.filter(q => q.status === 'resolved').reduce((sum, q) => sum + q.xpReward, 0);
 

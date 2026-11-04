@@ -51,4 +51,21 @@ describe('EditQuestModal', () => {
       difficulty: 'high',
     });
   });
+
+  it('submits updated dueDate', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn().mockResolvedValue(true);
+    render(<EditQuestModal quest={QUEST} opened onClose={vi.fn()} onSubmit={onSubmit} isLoading={false} />);
+
+    const dateInput = screen.getByLabelText('Prazo');
+    await user.type(dateInput, '2026-11-20');
+    await user.click(screen.getByRole('button', { name: 'Salvar alterações' }));
+
+    expect(onSubmit).toHaveBeenCalledWith('q_1', {
+      title: 'Enfrentar o dragão',
+      description: 'Derrote a besta',
+      difficulty: 'normal',
+      dueDate: '2026-11-20T23:59:59.000Z',
+    });
+  });
 });

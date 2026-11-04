@@ -9,7 +9,7 @@ export function checkQuests(data: Quest[], entities: QuestEntity[]): void {
 }
 
 export function checkQuest(data: Quest, entity: QuestEntity): void {
-  expect(normalizeCreatedAt(data)).toEqual(normalizeCreatedAt(mapQuestToCheck(entity)));
+  expect(normalizeDates(data)).toEqual(normalizeDates(mapQuestToCheck(entity)));
 }
 
 export function mapQuestToCheck(quest: QuestEntity): Quest {
@@ -22,10 +22,15 @@ export function mapQuestToCheck(quest: QuestEntity): Quest {
     status: quest.status as QuestStatus,
     difficulty,
     xpReward: calculateXpReward(difficulty),
+    dueDate: quest.dueDate,
     createdAt: quest.createdAt,
   };
 }
 
-function normalizeCreatedAt(quest: Quest): Omit<Quest, 'createdAt'> & { createdAt: string } {
-  return { ...quest, createdAt: new Date(quest.createdAt).toISOString() };
+function normalizeDates(quest: Quest): any {
+  return {
+    ...quest,
+    dueDate: quest.dueDate ? new Date(quest.dueDate).toISOString() : null,
+    createdAt: new Date(quest.createdAt).toISOString(),
+  };
 }

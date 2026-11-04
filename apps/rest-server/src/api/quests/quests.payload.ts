@@ -21,6 +21,7 @@ export const QuestResponse = z
     status: QuestStatusEnum,
     difficulty: QuestDifficultyEnum,
     xpReward: z.number().int().nonnegative(),
+    dueDate: z.coerce.date().nullable().optional(),
     createdAt: z.date(),
   })
   .meta({ id: 'QuestResponse' }) satisfies ZodType<Quest>;
@@ -29,6 +30,7 @@ export const QuestRequest = z.object({
   title: z.string().trim().min(1).max(200),
   description: z.string().trim().min(1).max(5000),
   difficulty: QuestDifficultyEnum.default('normal'),
+  dueDate: z.coerce.date().nullable().optional(),
 }) satisfies ZodType<QuestInput>;
 
 export const QuestParams = z.object({
@@ -41,6 +43,7 @@ export const UpdateQuestRequest = z
     description: z.string().trim().min(1).max(5000).optional(),
     status: QuestStatusEnum.optional(),
     difficulty: QuestDifficultyEnum.optional(),
+    dueDate: z.coerce.date().nullable().optional(),
   })
   .refine(data => Object.keys(data).length > 0 && Object.values(data).some(v => v !== undefined), {
     message: 'Pelo menos um campo deve ser fornecido para atualização.',

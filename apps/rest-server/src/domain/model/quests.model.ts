@@ -11,6 +11,7 @@ export interface Quest {
   status: QuestStatus;
   difficulty: QuestDifficulty;
   xpReward: number;
+  dueDate?: Date | null;
   createdAt: Date;
 }
 
@@ -20,6 +21,7 @@ export interface QuestInput {
   title: string;
   description: string;
   difficulty?: QuestDifficulty;
+  dueDate?: Date | null;
 }
 
 export interface UpdateQuestInput {
@@ -27,4 +29,5 @@ export interface UpdateQuestInput {
   description?: string;
   status?: QuestStatus;
   difficulty?: QuestDifficulty;
+  dueDate?: Date | null;
 }
