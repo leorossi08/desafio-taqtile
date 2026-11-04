@@ -21,6 +21,11 @@ node_modules
 
 # Compilations
 dist/
+*.tsbuildinfo
+
+# Playwright
+test-results/
+playwright-report/
 
 # Env files
 .env

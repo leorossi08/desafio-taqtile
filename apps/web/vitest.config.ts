@@ -5,6 +5,8 @@ export default mergeConfig(
   viteConfig,
   defineConfig({
     test: {
+      include: ['src/**/*.{test,spec}.{ts,tsx}'],
+      exclude: ['**/node_modules/**', '**/e2e/**', 'e2e/**'],
       environment: 'jsdom',
       setupFiles: ['./src/setup-tests.ts'],
       globals: true,
