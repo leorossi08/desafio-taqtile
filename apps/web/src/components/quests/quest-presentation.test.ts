@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { QUEST_DIFFICULTY_LABEL, calculatePlayerProgress, formatQuestAge, sortQuestsByXp } from './quest-presentation';
+import {
+  QUEST_DIFFICULTY_LABEL,
+  calculatePlayerProgress,
+  formatQuestAge,
+  getLevelTitle,
+  sortQuestsByXp,
+} from './quest-presentation';
 
 describe('quest-presentation', () => {
   it('has a label for every quest difficulty', () => {
@@ -75,6 +81,17 @@ describe('quest-presentation', () => {
 
     it('sorts ascending by xpReward for asc order', () => {
       expect(sortQuestsByXp(list, 'asc')).toEqual([{ xpReward: 10 }, { xpReward: 25 }, { xpReward: 50 }]);
+    });
+  });
+
+  describe('getLevelTitle', () => {
+    it('maps levels to RPG titles', () => {
+      expect(getLevelTitle(1)).toBe('Recruta');
+      expect(getLevelTitle(2)).toBe('Aventureiro');
+      expect(getLevelTitle(3)).toBe('Guerreiro');
+      expect(getLevelTitle(4)).toBe('Mestre');
+      expect(getLevelTitle(5)).toBe('Lenda');
+      expect(getLevelTitle(10)).toBe('Lenda');
     });
   });
 });

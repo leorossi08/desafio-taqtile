@@ -45,6 +45,22 @@ export function calculatePlayerProgress(quests: Array<{ status: QuestStatus; xpR
 
 export type XpSortOrder = 'default' | 'desc' | 'asc';
 
+export function getLevelTitle(level: number): string {
+  if (level >= 5) {
+    return 'Lenda';
+  }
+  if (level === 4) {
+    return 'Mestre';
+  }
+  if (level === 3) {
+    return 'Guerreiro';
+  }
+  if (level === 2) {
+    return 'Aventureiro';
+  }
+  return 'Recruta';
+}
+
 export function sortQuestsByXp<T extends { xpReward: number }>(quests: T[], order: XpSortOrder): T[] {
   if (order === 'desc') {
     return [...quests].sort((a, b) => b.xpReward - a.xpReward);

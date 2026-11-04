@@ -49,8 +49,20 @@ describe('QuestPlayerHud', () => {
 
     render(<QuestPlayerHud quests={[RESOLVED_QUEST, secondResolved]} />);
 
-    expect(screen.getByText('Recruta da Guilda Taqtile · Nível 2')).toBeInTheDocument();
+    expect(screen.getByText('Aventureiro da Guilda Taqtile · Nível 2')).toBeInTheDocument();
     expect(screen.getByText('25 / 100 XP')).toBeInTheDocument();
     expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '25');
+  });
+
+  it('renders higher RPG titles dynamically according to level', () => {
+    const questsLevel5: Quest[] = Array.from({ length: 9 }, (_, i) => ({
+      ...RESOLVED_QUEST,
+      id: `q_resolved_${i}`,
+      xpReward: 50,
+    }));
+
+    render(<QuestPlayerHud quests={questsLevel5} />);
+
+    expect(screen.getByText('Lenda da Guilda Taqtile · Nível 5')).toBeInTheDocument();
   });
 });

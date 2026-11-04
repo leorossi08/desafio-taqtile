@@ -7,14 +7,21 @@ import { useCreateQuest } from '@domain/quests/use-create-quest.use-case';
 import { useDeleteQuest } from '@domain/quests/use-delete-quest.use-case';
 import { useListQuests } from '@domain/quests/use-list-quests.use-case';
 import { useUpdateQuest } from '@domain/quests/use-update-quest.use-case';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CreateQuestModal } from './create-quest-modal.component';
 import { DeleteQuestModal } from './delete-quest-modal.component';
 import { EditQuestModal } from './edit-quest-modal.component';
+import { LevelUpModal } from './level-up-modal.component';
 import { QuestBoardHeader } from './quest-board-header.component';
 import { QuestColumn } from './quest-column.component';
 import { QuestPlayerHud } from './quest-player-hud.component';
-import { NEXT_STATUS, QUEST_STATUS_COLUMNS, sortQuestsByXp, type XpSortOrder } from './quest-presentation';
+import {
+  NEXT_STATUS,
+  QUEST_STATUS_COLUMNS,
+  calculatePlayerProgress,
+  sortQuestsByXp,
+  type XpSortOrder,
+} from './quest-presentation';
 
 const QuestBoardPage = () => {
   const [searchTerm, setSearchTerm] = useState('');
@@ -49,6 +56,21 @@ const QuestBoardPage = () => {
     (quest: Quest): QuestStatus => statusOverrides[quest.id] ?? quest.status,
     [statusOverrides],
   );
+
+  const effectiveQuests = useMemo(
+    () => quests.map(quest => ({ ...quest, status: effectiveStatus(quest) })),
+    [quests, effectiveStatus],
+  );
+  const { level: playerLevel } = useMemo(() => calculatePlayerProgress(effectiveQuests), [effectiveQuests]);
+  const [levelUpData, setLevelUpData] = useState<number | null>(null);
+  const prevLevelRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (prevLevelRef.current !== null && playerLevel > prevLevelRef.current) {
+      setLevelUpData(playerLevel);
+    }
+    prevLevelRef.current = playerLevel;
+  }, [playerLevel]);
 
   const moveQuestOptimistically = async (questId: string, targetStatus: QuestStatus) => {
     const quest = quests.find(q => q.id === questId);
@@ -146,7 +168,7 @@ const QuestBoardPage = () => {
       </Col>
 
       <Col sm={12} className="mb-lg">
-        <QuestPlayerHud quests={quests.map(quest => ({ ...quest, status: effectiveStatus(quest) }))} />
+        <QuestPlayerHud quests={effectiveQuests} />
       </Col>
 
       {boardActionError && (
@@ -225,6 +247,10 @@ const QuestBoardPage = () => {
         isLoading={isDeleting}
         errorMessage={deleteError?.message}
       />
+
+      {levelUpData !== null && (
+        <LevelUpModal opened={levelUpData !== null} onClose={() => setLevelUpData(null)} level={levelUpData} />
+      )}
     </Grid>
   );
 };

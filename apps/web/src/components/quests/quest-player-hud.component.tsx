@@ -1,5 +1,5 @@
 import type { Quest } from '@domain/model/quest.model';
-import { calculatePlayerProgress } from './quest-presentation';
+import { calculatePlayerProgress, getLevelTitle } from './quest-presentation';
 
 interface QuestPlayerHudProps {
   quests?: Quest[];
@@ -7,6 +7,7 @@ interface QuestPlayerHudProps {
 
 export const QuestPlayerHud = ({ quests = [] }: QuestPlayerHudProps) => {
   const { level, currentLevelXp, progressPercent } = calculatePlayerProgress(quests);
+  const title = getLevelTitle(level);
 
   return (
     <div
@@ -25,14 +26,14 @@ export const QuestPlayerHud = ({ quests = [] }: QuestPlayerHudProps) => {
             borderColor: 'var(--color-primary-medium)',
             color: 'var(--avatar-texto)',
           }}>
-          R
+          {title.charAt(0)}
         </div>
         <div>
           <div className="font-secondary text-[19px] font-bold" style={{ color: 'var(--ficha-nome)' }}>
-            Recruta
+            {title}
           </div>
           <div className="text-[15px] italic" style={{ color: 'var(--ficha-apoio)' }}>
-            Recruta da Guilda Taqtile · Nível {level}
+            {title} da Guilda Taqtile · Nível {level}
           </div>
         </div>
       </div>

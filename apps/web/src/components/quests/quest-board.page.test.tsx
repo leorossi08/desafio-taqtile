@@ -301,4 +301,36 @@ describe('QuestBoardPage', () => {
     expect(cards[0]).toHaveTextContent('Missão Fácil (10 XP)');
     expect(cards[1]).toHaveTextContent('Missão Difícil (50 XP)');
   });
+
+  it('triggers the level up celebration modal when a quest resolution increases level', async () => {
+    const user = userEvent.setup();
+    const inProgressQuest: Quest = {
+      ...OPEN_QUEST,
+      id: 'q_ip',
+      title: 'Quase lá',
+      status: 'in_progress',
+      xpReward: 100,
+    };
+    updateQuest.mockResolvedValue({
+      ...inProgressQuest,
+      status: 'resolved',
+    });
+    useListQuestsMock.mockReturnValue({
+      quests: [inProgressQuest],
+      isLoading: false,
+      error: null,
+      refetch,
+    });
+
+    render(<QuestBoardPage />);
+
+    // Advancing quest from in_progress to resolved should yield 100 XP -> Level 2
+    await user.click(screen.getByRole('button', { name: 'Selar a vitória' }));
+
+    expect(await screen.findByText('Nível 2 Alcançado!')).toBeInTheDocument();
+    expect(screen.getByText('Título: Aventureiro')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Continuar Jornada' }));
+    expect(screen.queryByText('Nível 2 Alcançado!')).not.toBeInTheDocument();
+  });
 });
