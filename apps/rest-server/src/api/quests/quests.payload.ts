@@ -21,6 +21,7 @@ export const QuestResponse = z
     status: QuestStatusEnum,
     difficulty: QuestDifficultyEnum,
     xpReward: z.number().int().nonnegative(),
+    tags: z.array(z.string()).default([]),
     dueDate: z.coerce.date().nullable().optional(),
     createdAt: z.date(),
   })
@@ -30,6 +31,7 @@ export const QuestRequest = z.object({
   title: z.string().trim().min(1).max(200),
   description: z.string().trim().min(1).max(5000),
   difficulty: QuestDifficultyEnum.default('normal'),
+  tags: z.array(z.string().trim().min(1).max(50)).optional(),
   dueDate: z.coerce.date().nullable().optional(),
 }) satisfies ZodType<QuestInput>;
 
@@ -43,6 +45,7 @@ export const UpdateQuestRequest = z
     description: z.string().trim().min(1).max(5000).optional(),
     status: QuestStatusEnum.optional(),
     difficulty: QuestDifficultyEnum.optional(),
+    tags: z.array(z.string().trim().min(1).max(50)).optional(),
     dueDate: z.coerce.date().nullable().optional(),
   })
   .refine(data => Object.keys(data).length > 0 && Object.values(data).some(v => v !== undefined), {
@@ -53,6 +56,7 @@ export const UpdateQuestRequest = z
 export const QuestsQuery = PageRequest.safeExtend({
   status: QuestStatusEnum.optional(),
   search: z.string().trim().max(100).optional(),
+  tag: z.string().trim().max(50).optional(),
 }) satisfies ZodType<ListQuestsInput>;
 
 export const QuestsResponse = PaginatedResponse(QuestResponse).meta({ id: 'QuestsResponse' }) satisfies ZodType<

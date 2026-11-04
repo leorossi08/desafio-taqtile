@@ -107,6 +107,15 @@ export function QuestCard(props: QuestCardProps) {
             ⚠️ Atrasada
           </span>
         )}
+        {quest.tags &&
+          quest.tags.length > 0 &&
+          quest.tags.map(tag => (
+            <span
+              key={tag}
+              className="rounded-full bg-neutral-xsoft border border-background-strong text-tinta-2 px-[8px] py-[1px] text-xs font-semibold">
+              #{tag}
+            </span>
+          ))}
       </div>
       <div className={classes.footer()}>
         <span className={classes.meta()}>

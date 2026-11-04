@@ -15,6 +15,9 @@ interface QuestBoardHeaderProps {
   onDifficultyToggle?: (difficulty: QuestDifficulty) => void;
   xpSort?: XpSortOrder;
   onXpSortChange?: (sort: XpSortOrder) => void;
+  availableTags?: string[];
+  selectedTag?: string;
+  onTagChange?: (tag: string) => void;
   isDark?: boolean;
   onToggleTheme?: () => void;
 }
@@ -27,6 +30,9 @@ export const QuestBoardHeader = ({
   onDifficultyToggle,
   xpSort = 'default',
   onXpSortChange,
+  availableTags = [],
+  selectedTag = '',
+  onTagChange,
   isDark = false,
   onToggleTheme,
 }: QuestBoardHeaderProps) => (
@@ -75,6 +81,26 @@ export const QuestBoardHeader = ({
               <option value="default">Padrão</option>
               <option value="desc">Maior XP primeiro</option>
               <option value="asc">Menor XP primeiro</option>
+            </select>
+          </div>
+        )}
+        {onTagChange && availableTags && availableTags.length > 0 && (
+          <div className="flex items-center gap-xs">
+            <label htmlFor="tag-filter-select" className="text-xs text-tinta-2 font-semibold">
+              Tag:
+            </label>
+            <select
+              id="tag-filter-select"
+              aria-label="Filtrar por tag"
+              value={selectedTag}
+              onChange={e => onTagChange(e.target.value)}
+              className="rounded-full border border-background-strong bg-neutral-xsoft px-sm py-[2px] text-xs font-semibold text-tinta-2 hover:border-primary/50 focus:border-primary focus:outline-none cursor-pointer">
+              <option value="">Todas as tags</option>
+              {availableTags.map(tag => (
+                <option key={tag} value={tag}>
+                  #{tag}
+                </option>
+              ))}
             </select>
           </div>
         )}

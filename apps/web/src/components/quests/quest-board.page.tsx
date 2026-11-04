@@ -30,6 +30,7 @@ const QuestBoardPage = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [selectedDifficulties, setSelectedDifficulties] = useState<QuestDifficulty[]>([]);
+  const [selectedTag, setSelectedTag] = useState<string>('');
   const [xpSort, setXpSort] = useState<XpSortOrder>('default');
   const [liveAnnouncement, setLiveAnnouncement] = useState('');
 
@@ -135,11 +136,25 @@ const QuestBoardPage = () => {
     await moveQuestOptimistically(questId, targetStatus);
   };
 
+  const availableTags = useMemo(() => {
+    const set = new Set<string>();
+    for (const q of quests) {
+      for (const t of q.tags ?? []) {
+        set.add(t);
+      }
+    }
+    return Array.from(set).sort();
+  }, [quests]);
+
   const columns = useMemo(() => {
-    const filteredQuests =
+    let filteredQuests =
       selectedDifficulties.length === 0
         ? quests
         : quests.filter(quest => selectedDifficulties.includes(quest.difficulty));
+
+    if (selectedTag) {
+      filteredQuests = filteredQuests.filter(quest => quest.tags?.includes(selectedTag));
+    }
 
     return QUEST_STATUS_COLUMNS.map(column => {
       const columnQuests = filteredQuests.filter(quest => effectiveStatus(quest) === column.status);
@@ -148,7 +163,7 @@ const QuestBoardPage = () => {
         quests: sortQuestsByXp(columnQuests, xpSort),
       };
     });
-  }, [quests, selectedDifficulties, effectiveStatus, xpSort]);
+  }, [quests, selectedDifficulties, selectedTag, effectiveStatus, xpSort]);
 
   const handleCreateQuest = async (input: QuestInput) => {
     const created = await createQuest(input);
@@ -199,6 +214,9 @@ const QuestBoardPage = () => {
           onDifficultyToggle={handleDifficultyToggle}
           xpSort={xpSort}
           onXpSortChange={setXpSort}
+          availableTags={availableTags}
+          selectedTag={selectedTag}
+          onTagChange={setSelectedTag}
           isDark={isDark}
           onToggleTheme={toggleTheme}
         />

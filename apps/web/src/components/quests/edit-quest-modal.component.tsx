@@ -25,6 +25,7 @@ export function EditQuestModal(props: EditQuestModalProps) {
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [difficulty, setDifficulty] = useState<QuestDifficulty>('normal');
+  const [tags, setTags] = useState('');
   const [dueDate, setDueDate] = useState('');
   const [submitAttempted, setSubmitAttempted] = useState(false);
   const titleRef = useRef<HTMLInputElement>(null);
@@ -35,6 +36,7 @@ export function EditQuestModal(props: EditQuestModalProps) {
       setTitle(props.quest.title);
       setDescription(props.quest.description);
       setDifficulty(props.quest.difficulty);
+      setTags(props.quest.tags ? props.quest.tags.join(', ') : '');
       setDueDate(props.quest.dueDate ? props.quest.dueDate.slice(0, 10) : '');
       setSubmitAttempted(false);
     }
@@ -59,10 +61,16 @@ export function EditQuestModal(props: EditQuestModalProps) {
       return;
     }
 
+    const parsedTags = tags
+      .split(',')
+      .map(t => t.trim().toLowerCase())
+      .filter(t => t.length > 0);
+
     const payload: UpdateQuestInput = {
       title: title.trim(),
       description: description.trim(),
       difficulty,
+      tags: parsedTags,
     };
     if (dueDate) {
       payload.dueDate = new Date(`${dueDate}T23:59:59.000Z`).toISOString();
@@ -139,6 +147,17 @@ export function EditQuestModal(props: EditQuestModalProps) {
               <option value="normal">{QUEST_DIFFICULTY_LABEL.normal}</option>
               <option value="high">{QUEST_DIFFICULTY_LABEL.high}</option>
             </select>
+          </Col>
+          <Col sm={12} className="mb-md">
+            <InputLabel htmlFor="edit-quest-tags">Tags (separadas por vírgula)</InputLabel>
+            <TextInput
+              id="edit-quest-tags"
+              value={tags}
+              onChange={eventOrValue =>
+                setTags(typeof eventOrValue === 'string' ? eventOrValue : eventOrValue.target.value)
+              }
+              placeholder="ex: frontend, bug, urgente"
+            />
           </Col>
           <Col sm={12} className="mb-md">
             <InputLabel htmlFor="edit-quest-due-date">Prazo (opcional)</InputLabel>

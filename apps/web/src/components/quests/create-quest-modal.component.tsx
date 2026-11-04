@@ -25,6 +25,7 @@ export function CreateQuestModal(props: CreateQuestModalProps) {
   const [title, setTitle] = useState(props.initialValues?.title ?? '');
   const [description, setDescription] = useState(props.initialValues?.description ?? '');
   const [difficulty, setDifficulty] = useState<QuestDifficulty>(props.initialValues?.difficulty ?? 'normal');
+  const [tags, setTags] = useState(props.initialValues?.tags ? props.initialValues.tags.join(', ') : '');
   const [dueDate, setDueDate] = useState(props.initialValues?.dueDate ? props.initialValues.dueDate.slice(0, 10) : '');
   const [submitAttempted, setSubmitAttempted] = useState(false);
   const titleRef = useRef<HTMLInputElement>(null);
@@ -35,6 +36,7 @@ export function CreateQuestModal(props: CreateQuestModalProps) {
       setTitle(props.initialValues?.title ?? '');
       setDescription(props.initialValues?.description ?? '');
       setDifficulty(props.initialValues?.difficulty ?? 'normal');
+      setTags(props.initialValues?.tags ? props.initialValues.tags.join(', ') : '');
       setDueDate(props.initialValues?.dueDate ? props.initialValues.dueDate.slice(0, 10) : '');
       setSubmitAttempted(false);
     }
@@ -59,16 +61,23 @@ export function CreateQuestModal(props: CreateQuestModalProps) {
       return;
     }
 
+    const parsedTags = tags
+      .split(',')
+      .map(t => t.trim().toLowerCase())
+      .filter(t => t.length > 0);
+
     const succeeded = await props.onSubmit({
       title: title.trim(),
       description: description.trim(),
       difficulty,
+      ...(parsedTags.length > 0 ? { tags: parsedTags } : {}),
       ...(dueDate ? { dueDate: new Date(`${dueDate}T23:59:59.000Z`).toISOString() } : {}),
     });
     if (succeeded) {
       setTitle('');
       setDescription('');
       setDifficulty('normal');
+      setTags('');
       setDueDate('');
       setSubmitAttempted(false);
     }
@@ -137,6 +146,17 @@ export function CreateQuestModal(props: CreateQuestModalProps) {
               <option value="normal">{QUEST_DIFFICULTY_LABEL.normal}</option>
               <option value="high">{QUEST_DIFFICULTY_LABEL.high}</option>
             </select>
+          </Col>
+          <Col sm={12} className="mb-md">
+            <InputLabel htmlFor="quest-tags">Tags (separadas por vírgula)</InputLabel>
+            <TextInput
+              id="quest-tags"
+              value={tags}
+              onChange={eventOrValue =>
+                setTags(typeof eventOrValue === 'string' ? eventOrValue : eventOrValue.target.value)
+              }
+              placeholder="ex: frontend, bug, urgente"
+            />
           </Col>
           <Col sm={12} className="mb-md">
             <InputLabel htmlFor="quest-due-date">Prazo (opcional)</InputLabel>

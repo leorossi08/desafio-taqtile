@@ -1,7 +1,7 @@
 import type { PageInput, Paginated } from '@repo/core/pagination';
 import { buildPageInfo } from '@repo/core/pagination';
-import { DatabaseIdGenerator, dbClient, type QuestEntity, questTable } from '@repo/db';
-import { and, count, desc, eq, ilike, isNull } from 'drizzle-orm';
+import { DatabaseIdGenerator, dbClient, type QuestEntity, questTable, questTagTable, tagTable } from '@repo/db';
+import { and, count, desc, eq, ilike, inArray, isNull } from 'drizzle-orm';
 import { z } from 'zod';
 import {
   QUEST_DIFFICULTIES,
@@ -25,10 +25,20 @@ export const QuestsDbDatasource = {
 
     const [quest] = await dbClient
       .insert(questTable)
-      .values({ ...input, difficulty: input.difficulty ?? 'normal', id, createdAt })
+      .values({
+        id,
+        title: input.title,
+        description: input.description,
+        status: 'open',
+        difficulty: input.difficulty ?? 'normal',
+        dueDate: input.dueDate,
+        createdAt,
+      })
       .returning();
 
-    return toQuestData(quest!);
+    const tags = input.tags ? await syncQuestTags(id, input.tags) : [];
+
+    return toQuestData(quest!, tags);
   },
 
   async update(id: string, input: UpdateQuestInput): Promise<QuestData | null> {
@@ -49,17 +59,25 @@ export const QuestsDbDatasource = {
       values.dueDate = input.dueDate;
     }
 
-    if (Object.keys(values).length === 0) {
-      return this.findOneById(id);
+    if (input.tags !== undefined) {
+      await syncQuestTags(id, input.tags);
     }
 
-    const [quest] = await dbClient
-      .update(questTable)
-      .set(values)
-      .where(and(eq(questTable.id, id), isNull(questTable.deletedAt)))
-      .returning();
+    if (Object.keys(values).length > 0) {
+      const [quest] = await dbClient
+        .update(questTable)
+        .set(values)
+        .where(and(eq(questTable.id, id), isNull(questTable.deletedAt)))
+        .returning();
 
-    return quest ? toQuestData(quest) : null;
+      if (!quest) {
+        return null;
+      }
+      const tags = await fetchTagsForQuest(id);
+      return toQuestData(quest, tags);
+    }
+
+    return this.findOneById(id);
   },
 
   async delete(id: string): Promise<boolean> {
@@ -74,7 +92,11 @@ export const QuestsDbDatasource = {
 
   async findOneById(id: string): Promise<QuestData | null> {
     const quest = await dbClient.query.questTable.findFirst({ where: { id, deletedAt: { isNull: true } } });
-    return quest ? toQuestData(quest) : null;
+    if (!quest) {
+      return null;
+    }
+    const tags = await fetchTagsForQuest(id);
+    return toQuestData(quest, tags);
   },
 
   async findMany(filters: FindQuestsFilters | undefined, page: PageInput): Promise<Paginated<QuestData>> {
@@ -92,13 +114,38 @@ export const QuestsDbDatasource = {
       countActiveQuests(filters),
     ]);
 
-    return { nodes: nodes.map(toQuestData), count: totalItems, pageInfo: buildPageInfo(page, totalItems) };
+    const questIds = nodes.map(n => n.id);
+    const tagRows =
+      questIds.length > 0
+        ? await dbClient
+            .select({
+              questId: questTagTable.questId,
+              tagName: tagTable.name,
+            })
+            .from(questTagTable)
+            .innerJoin(tagTable, eq(questTagTable.tagId, tagTable.id))
+            .where(inArray(questTagTable.questId, questIds))
+        : [];
+
+    const tagsByQuestId = new Map<string, string[]>();
+    for (const row of tagRows) {
+      const list = tagsByQuestId.get(row.questId) ?? [];
+      list.push(row.tagName);
+      tagsByQuestId.set(row.questId, list);
+    }
+
+    return {
+      nodes: nodes.map(node => toQuestData(node, tagsByQuestId.get(node.id) ?? [])),
+      count: totalItems,
+      pageInfo: buildPageInfo(page, totalItems),
+    };
   },
 };
 
 export interface FindQuestsFilters {
   status?: QuestStatus;
   search?: string;
+  tag?: string;
 }
 
 function escapeLike(text: string): string {
@@ -117,34 +164,76 @@ function buildQuestsWhere(filters?: FindQuestsFilters) {
     conditions.push(ilike(questTable.title, `%${escaped}%`));
   }
 
+  if (filters?.tag && filters.tag.trim().length > 0) {
+    const escapedTag = escapeLike(filters.tag.trim());
+    const matchingQuests = dbClient
+      .select({ questId: questTagTable.questId })
+      .from(questTagTable)
+      .innerJoin(tagTable, eq(questTagTable.tagId, tagTable.id))
+      .where(ilike(tagTable.name, `%${escapedTag}%`));
+
+    conditions.push(inArray(questTable.id, matchingQuests));
+  }
+
   return and(...conditions);
 }
 
-function toQuestData(entity: QuestEntity): QuestData {
+function toQuestData(entity: QuestEntity, tags: string[] = []): QuestData {
   return {
     id: entity.id,
     title: entity.title,
     description: entity.description,
     status: StatusColumn.parse(entity.status),
     difficulty: DifficultyColumn.parse(entity.difficulty),
+    tags,
     dueDate: entity.dueDate,
     createdAt: entity.createdAt,
   };
 }
 
-async function countActiveQuests(filters?: FindQuestsFilters): Promise<number> {
-  const conditions = [isNull(questTable.deletedAt)];
-  if (filters?.status) {
-    conditions.push(eq(questTable.status, filters.status));
-  }
-  if (filters?.search && filters.search.trim().length > 0) {
-    const escaped = escapeLike(filters.search.trim());
-    conditions.push(ilike(questTable.title, `%${escaped}%`));
+async function fetchTagsForQuest(questId: string): Promise<string[]> {
+  const rows = await dbClient
+    .select({ name: tagTable.name })
+    .from(questTagTable)
+    .innerJoin(tagTable, eq(questTagTable.tagId, tagTable.id))
+    .where(eq(questTagTable.questId, questId));
+
+  return rows.map(r => r.name);
+}
+
+async function syncQuestTags(questId: string, rawTags: string[]): Promise<string[]> {
+  const normalized = Array.from(new Set(rawTags.map(t => t.trim().toLowerCase()).filter(t => t.length > 0)));
+
+  await dbClient.delete(questTagTable).where(eq(questTagTable.questId, questId));
+
+  if (normalized.length === 0) {
+    return [];
   }
 
-  const [row] = await dbClient
-    .select({ value: count() })
-    .from(questTable)
-    .where(and(...conditions));
+  for (const name of normalized) {
+    await dbClient.insert(tagTable).values({ name }).onConflictDoNothing();
+  }
+
+  const existingTags = await dbClient
+    .select({ id: tagTable.id, name: tagTable.name })
+    .from(tagTable)
+    .where(inArray(tagTable.name, normalized));
+
+  if (existingTags.length > 0) {
+    await dbClient.insert(questTagTable).values(
+      existingTags.map(tag => ({
+        questId,
+        tagId: tag.id,
+      })),
+    );
+  }
+
+  return existingTags.map(t => t.name);
+}
+
+async function countActiveQuests(filters?: FindQuestsFilters): Promise<number> {
+  const where = buildQuestsWhere(filters);
+
+  const [row] = await dbClient.select({ value: count() }).from(questTable).where(where);
   return row!.value;
 }

@@ -8,6 +8,7 @@ const QUEST_RESPONSE = {
   status: 'open',
   difficulty: 'normal',
   xpReward: 25,
+  tags: [],
   createdAt: '2026-01-01T00:00:00.000Z',
 };
 
@@ -59,6 +60,21 @@ describe('listQuests', () => {
 
     expect(fetch).toHaveBeenCalledWith(
       expect.stringMatching(/\/api\/v1\/quests\?search=drag%C3%A3o&limit=10$/),
+      expect.anything(),
+    );
+  });
+
+  it('builds the query string including tag parameter', async () => {
+    mockFetchOnce({
+      nodes: [],
+      count: 0,
+      pageInfo: { limit: 10, offset: 0, hasNextPage: false, hasPreviousPage: false },
+    });
+
+    await listQuests({ tag: 'frontend', limit: 10 });
+
+    expect(fetch).toHaveBeenCalledWith(
+      expect.stringMatching(/\/api\/v1\/quests\?tag=frontend&limit=10$/),
       expect.anything(),
     );
   });

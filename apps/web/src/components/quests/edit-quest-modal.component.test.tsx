@@ -49,6 +49,7 @@ describe('EditQuestModal', () => {
       title: 'Novo título',
       description: 'Derrote a besta',
       difficulty: 'high',
+      tags: [],
     });
   });
 
@@ -65,7 +66,36 @@ describe('EditQuestModal', () => {
       title: 'Enfrentar o dragão',
       description: 'Derrote a besta',
       difficulty: 'normal',
+      tags: [],
       dueDate: '2026-11-20T23:59:59.000Z',
+    });
+  });
+
+  it('submits updated tags', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn().mockResolvedValue(true);
+    render(
+      <EditQuestModal
+        quest={{ ...QUEST, tags: ['old-tag'] }}
+        opened
+        onClose={vi.fn()}
+        onSubmit={onSubmit}
+        isLoading={false}
+      />,
+    );
+
+    const tagsInput = screen.getByLabelText('Tags (separadas por vírgula)');
+    expect(tagsInput).toHaveValue('old-tag');
+
+    await user.clear(tagsInput);
+    await user.type(tagsInput, 'frontend, bug');
+    await user.click(screen.getByRole('button', { name: 'Salvar alterações' }));
+
+    expect(onSubmit).toHaveBeenCalledWith('q_1', {
+      title: 'Enfrentar o dragão',
+      description: 'Derrote a besta',
+      difficulty: 'normal',
+      tags: ['frontend', 'bug'],
     });
   });
 });

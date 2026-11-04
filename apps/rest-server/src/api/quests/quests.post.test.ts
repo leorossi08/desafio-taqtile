@@ -77,6 +77,17 @@ describe('POST /quests', () => {
     expect(new Date(response.data.dueDate!)).toEqual(dueDate);
   });
 
+  it('should create quest with tags', async () => {
+    const body = {
+      title: 'Quest with tags',
+      description: 'Finish tagged mission',
+      tags: ['frontend', 'urgent'],
+    };
+    const response = await requestMaker.post({ endpoint, body });
+
+    expect(response.data.tags).toEqual(['frontend', 'urgent']);
+  });
+
   it('should give an error if difficulty is invalid', async () => {
     const body = { title: 'Invalid difficulty', description: 'desc', difficulty: 'invalid' } as any;
     const response = await requestMaker.post({ endpoint, body, expectedStatus: 422 });

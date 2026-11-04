@@ -5,6 +5,7 @@ import { paginatedQuestSchema, questSchema } from './quest.schema';
 interface ListQuestsParams {
   status?: QuestStatus;
   search?: string;
+  tag?: string;
   limit?: number;
   offset?: number;
 }
@@ -16,6 +17,9 @@ export async function listQuests(params: ListQuestsParams = {}, signal?: AbortSi
   }
   if (params.search && params.search.trim()) {
     query.set('search', params.search.trim());
+  }
+  if (params.tag && params.tag.trim()) {
+    query.set('tag', params.tag.trim());
   }
   if (params.limit != null) {
     query.set('limit', String(params.limit));

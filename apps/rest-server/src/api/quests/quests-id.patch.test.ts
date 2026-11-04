@@ -77,6 +77,17 @@ describe('PATCH /quests/:id', () => {
     expect(new Date(response.data.dueDate!)).toEqual(newDueDate);
   });
 
+  it('should update tags successfully', async () => {
+    const questDb = await QuestsSeed.insert();
+
+    const response = await requestMaker.patch({
+      endpoint: `${API_PREFIX}/quests/${questDb.id}`,
+      body: { tags: ['bug', 'critical'] },
+    });
+
+    expect(response.data.tags).toEqual(['bug', 'critical']);
+  });
+
   it('should give a 404 error if quest does not exist', async () => {
     const response = await requestMaker.patch({
       endpoint: `${API_PREFIX}/quests/q_missing`,

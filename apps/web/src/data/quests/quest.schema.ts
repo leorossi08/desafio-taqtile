@@ -11,6 +11,8 @@ export const questSchema = z.object({
   status: questStatusSchema,
   difficulty: questDifficultySchema,
   xpReward: z.number(),
+  tags: z.array(z.string()).default([]),
+  dueDate: z.string().nullable().optional(),
   createdAt: z.string(),
 }) satisfies ZodType<Quest>;
 

@@ -146,4 +146,22 @@ describe('CreateQuestModal', () => {
       dueDate: '2026-12-31T23:59:59.000Z',
     });
   });
+
+  it('submits with tags when tags are provided', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn().mockResolvedValue(true);
+    render(<CreateQuestModal opened onClose={vi.fn()} onSubmit={onSubmit} isLoading={false} />);
+
+    await user.type(screen.getByLabelText('Título da missão'), 'Tagged Quest');
+    await user.type(screen.getByLabelText('Descrição'), 'Desc');
+    await user.type(screen.getByLabelText('Tags (separadas por vírgula)'), 'frontend, urgent');
+    await user.click(screen.getByRole('button', { name: 'Publicar missão' }));
+
+    expect(onSubmit).toHaveBeenCalledWith({
+      title: 'Tagged Quest',
+      description: 'Desc',
+      difficulty: 'normal',
+      tags: ['frontend', 'urgent'],
+    });
+  });
 });

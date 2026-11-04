@@ -6,11 +6,12 @@ import { withXpReward } from './quests.utils.js';
 export interface ListQuestsInput extends PageInput {
   status?: QuestStatus;
   search?: string;
+  tag?: string;
 }
 
 export const ListQuestsUseCase = {
-  async exec({ status, search, ...page }: ListQuestsInput): Promise<Paginated<Quest>> {
-    const result = await QuestsDbDatasource.findMany({ status, search }, page);
+  async exec({ status, search, tag, ...page }: ListQuestsInput): Promise<Paginated<Quest>> {
+    const result = await QuestsDbDatasource.findMany({ status, search, tag }, page);
     return { ...result, nodes: result.nodes.map(withXpReward) };
   },
 };

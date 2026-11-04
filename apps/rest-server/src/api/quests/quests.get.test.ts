@@ -84,4 +84,25 @@ describe('GET /quests', () => {
     expect(response.data.count).toBe(1);
     checkQuests(response.data.nodes, [openDragon]);
   });
+
+  it('should filter quests by tag', async () => {
+    const patchMaker = new RequestMaker<Quest, any>();
+    const quest1 = await QuestsSeed.insert({ title: 'Frontend Quest' });
+    const quest2 = await QuestsSeed.insert({ title: 'Backend Quest' });
+
+    await patchMaker.patch({
+      endpoint: `${API_PREFIX}/quests/${quest1.id}`,
+      body: { tags: ['frontend', 'react'] },
+    });
+    await patchMaker.patch({
+      endpoint: `${API_PREFIX}/quests/${quest2.id}`,
+      body: { tags: ['backend', 'bun'] },
+    });
+
+    const response = await requestMaker.get({ endpoint, query: { tag: 'react' } });
+
+    expect(response.data.count).toBe(1);
+    expect(response.data.nodes[0]!.title).toBe('Frontend Quest');
+    expect(response.data.nodes[0]!.tags).toEqual(['frontend', 'react']);
+  });
 });

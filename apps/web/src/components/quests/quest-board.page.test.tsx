@@ -135,6 +135,7 @@ describe('QuestBoardPage', () => {
       title: 'Título editado',
       description: OPEN_QUEST.description,
       difficulty: OPEN_QUEST.difficulty,
+      tags: [],
     });
     expect(refetch).toHaveBeenCalledTimes(1);
   });
@@ -425,5 +426,41 @@ describe('QuestBoardPage', () => {
     render(<QuestBoardPage />);
 
     expect(screen.getByText('⚠️ Atrasada')).toBeInTheDocument();
+  });
+
+  it('filters quests by tag when tag is selected', async () => {
+    const user = userEvent.setup();
+    const taggedQuest1: Quest = {
+      ...OPEN_QUEST,
+      id: 'q_front',
+      title: 'Frontend Quest',
+      tags: ['frontend', 'ui'],
+    };
+    const taggedQuest2: Quest = {
+      ...OPEN_QUEST,
+      id: 'q_back',
+      title: 'Backend Quest',
+      tags: ['backend'],
+    };
+
+    useListQuestsMock.mockReturnValue({
+      quests: [taggedQuest1, taggedQuest2],
+      isLoading: false,
+      error: null,
+      refetch,
+    });
+
+    render(<QuestBoardPage />);
+
+    expect(screen.getByText('Frontend Quest')).toBeInTheDocument();
+    expect(screen.getByText('Backend Quest')).toBeInTheDocument();
+    expect(screen.getAllByText(/frontend/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/backend/).length).toBeGreaterThan(0);
+
+    const tagFilter = screen.getByLabelText('Filtrar por tag');
+    await user.selectOptions(tagFilter, 'frontend');
+
+    expect(screen.getByText('Frontend Quest')).toBeInTheDocument();
+    expect(screen.queryByText('Backend Quest')).not.toBeInTheDocument();
   });
 });
