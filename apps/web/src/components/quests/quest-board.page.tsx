@@ -2,7 +2,7 @@ import { Button } from '@atomic/atm.button';
 import { Body } from '@atomic/atm.typography';
 import { LoadingCentered } from '@atomic/mol.loading';
 import { Col, Grid } from '@atomic/obj.grid';
-import type { Quest, QuestInput, QuestStatus, UpdateQuestInput } from '@domain/model/quest.model';
+import type { Quest, QuestDifficulty, QuestInput, QuestStatus, UpdateQuestInput } from '@domain/model/quest.model';
 import { useCreateQuest } from '@domain/quests/use-create-quest.use-case';
 import { useDeleteQuest } from '@domain/quests/use-delete-quest.use-case';
 import { useListQuests } from '@domain/quests/use-list-quests.use-case';
@@ -19,6 +19,11 @@ import { NEXT_STATUS, QUEST_STATUS_COLUMNS } from './quest-presentation';
 const QuestBoardPage = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [selectedDifficulties, setSelectedDifficulties] = useState<QuestDifficulty[]>([]);
+
+  const handleDifficultyToggle = (diff: QuestDifficulty) => {
+    setSelectedDifficulties(prev => (prev.includes(diff) ? prev.filter(d => d !== diff) : [...prev, diff]));
+  };
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -83,14 +88,17 @@ const QuestBoardPage = () => {
     await moveQuestOptimistically(questId, targetStatus);
   };
 
-  const columns = useMemo(
-    () =>
-      QUEST_STATUS_COLUMNS.map(column => ({
-        ...column,
-        quests: quests.filter(quest => effectiveStatus(quest) === column.status),
-      })),
-    [quests, effectiveStatus],
-  );
+  const columns = useMemo(() => {
+    const filteredQuests =
+      selectedDifficulties.length === 0
+        ? quests
+        : quests.filter(quest => selectedDifficulties.includes(quest.difficulty));
+
+    return QUEST_STATUS_COLUMNS.map(column => ({
+      ...column,
+      quests: filteredQuests.filter(quest => effectiveStatus(quest) === column.status),
+    }));
+  }, [quests, selectedDifficulties, effectiveStatus]);
 
   const handleCreateQuest = async (input: QuestInput) => {
     const created = await createQuest(input);
@@ -126,6 +134,8 @@ const QuestBoardPage = () => {
           onCreateClick={() => setIsCreateModalOpen(true)}
           searchValue={searchTerm}
           onSearchChange={setSearchTerm}
+          selectedDifficulties={selectedDifficulties}
+          onDifficultyToggle={handleDifficultyToggle}
         />
       </Col>
 

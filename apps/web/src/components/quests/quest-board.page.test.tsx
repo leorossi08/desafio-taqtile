@@ -210,4 +210,50 @@ describe('QuestBoardPage', () => {
     });
     expect(refetch).toHaveBeenCalledTimes(1);
   });
+
+  it('filters quests by difficulty with multi-select buttons', async () => {
+    const user = userEvent.setup();
+    const easyQuest: Quest = {
+      ...OPEN_QUEST,
+      id: 'q_easy',
+      title: 'Missão Fácil',
+      difficulty: 'easy',
+      xpReward: 10,
+    };
+    const highQuest: Quest = {
+      ...OPEN_QUEST,
+      id: 'q_high',
+      title: 'Missão Difícil',
+      difficulty: 'high',
+      xpReward: 50,
+    };
+    useListQuestsMock.mockReturnValue({
+      quests: [easyQuest, highQuest],
+      isLoading: false,
+      error: null,
+      refetch,
+    });
+
+    render(<QuestBoardPage />);
+
+    expect(screen.getByText('Missão Fácil')).toBeInTheDocument();
+    expect(screen.getByText('Missão Difícil')).toBeInTheDocument();
+
+    const easyBtn = screen.getByRole('button', { name: 'Fácil' });
+    await user.click(easyBtn);
+
+    expect(screen.getByText('Missão Fácil')).toBeInTheDocument();
+    expect(screen.queryByText('Missão Difícil')).not.toBeInTheDocument();
+
+    const hardBtn = screen.getByRole('button', { name: 'Difícil' });
+    await user.click(hardBtn);
+
+    expect(screen.getByText('Missão Fácil')).toBeInTheDocument();
+    expect(screen.getByText('Missão Difícil')).toBeInTheDocument();
+
+    // Toggle off easy
+    await user.click(easyBtn);
+    expect(screen.queryByText('Missão Fácil')).not.toBeInTheDocument();
+    expect(screen.getByText('Missão Difícil')).toBeInTheDocument();
+  });
 });
