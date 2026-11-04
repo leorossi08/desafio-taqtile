@@ -46,6 +46,7 @@ const QuestBoardPage = () => {
   const { deleteQuest, isLoading: isDeleting, error: deleteError } = useDeleteQuest();
   const [boardActionError, setBoardActionError] = useState<string | null>(null);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  const [clonedQuest, setClonedQuest] = useState<Quest | null>(null);
   const [editingQuest, setEditingQuest] = useState<Quest | null>(null);
   const [deletingQuest, setDeletingQuest] = useState<Quest | null>(null);
   const [statusOverrides, setStatusOverrides] = useState<Record<string, QuestStatus>>({});
@@ -130,9 +131,20 @@ const QuestBoardPage = () => {
     const created = await createQuest(input);
     if (created) {
       setIsCreateModalOpen(false);
+      setClonedQuest(null);
       refetch();
     }
     return Boolean(created);
+  };
+
+  const handleDuplicateQuest = (quest: Quest) => {
+    setClonedQuest(quest);
+    setIsCreateModalOpen(true);
+  };
+
+  const handleCloseCreateModal = () => {
+    setIsCreateModalOpen(false);
+    setClonedQuest(null);
   };
 
   const handleEditQuest = async (id: string, input: UpdateQuestInput) => {
@@ -215,6 +227,7 @@ const QuestBoardPage = () => {
                 onAdvance={handleAdvance}
                 onEdit={setEditingQuest}
                 onDelete={setDeletingQuest}
+                onDuplicate={handleDuplicateQuest}
                 onDropQuest={handleDropQuest}
               />
             ))}
@@ -224,10 +237,19 @@ const QuestBoardPage = () => {
 
       <CreateQuestModal
         opened={isCreateModalOpen}
-        onClose={() => setIsCreateModalOpen(false)}
+        onClose={handleCloseCreateModal}
         onSubmit={handleCreateQuest}
         isLoading={isCreating}
         errorMessage={createError?.message}
+        initialValues={
+          clonedQuest
+            ? {
+                title: `${clonedQuest.title} (Cópia)`,
+                description: clonedQuest.description,
+                difficulty: clonedQuest.difficulty,
+              }
+            : null
+        }
       />
 
       <EditQuestModal

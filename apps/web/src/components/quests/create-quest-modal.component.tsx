@@ -4,7 +4,7 @@ import { InputLabel } from '@atomic/atm.typography';
 import { Col, Grid } from '@atomic/obj.grid';
 import { Modal } from '@atomic/obj.modal';
 import type { QuestDifficulty, QuestInput } from '@domain/model/quest.model';
-import { type FormEvent, useRef, useState } from 'react';
+import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { QUEST_DIFFICULTY_LABEL } from './quest-presentation';
 
 const TITLE_MAX_LENGTH = 200;
@@ -18,15 +18,25 @@ interface CreateQuestModalProps {
   onSubmit: (input: QuestInput) => Promise<boolean>;
   isLoading: boolean;
   errorMessage?: string | null;
+  initialValues?: Partial<QuestInput> | null;
 }
 
 export function CreateQuestModal(props: CreateQuestModalProps) {
-  const [title, setTitle] = useState('');
-  const [description, setDescription] = useState('');
-  const [difficulty, setDifficulty] = useState<QuestDifficulty>('normal');
+  const [title, setTitle] = useState(props.initialValues?.title ?? '');
+  const [description, setDescription] = useState(props.initialValues?.description ?? '');
+  const [difficulty, setDifficulty] = useState<QuestDifficulty>(props.initialValues?.difficulty ?? 'normal');
   const [submitAttempted, setSubmitAttempted] = useState(false);
   const titleRef = useRef<HTMLInputElement>(null);
   const descriptionRef = useRef<HTMLTextAreaElement>(null);
+
+  useEffect(() => {
+    if (props.opened) {
+      setTitle(props.initialValues?.title ?? '');
+      setDescription(props.initialValues?.description ?? '');
+      setDifficulty(props.initialValues?.difficulty ?? 'normal');
+      setSubmitAttempted(false);
+    }
+  }, [props.opened, props.initialValues]);
 
   // Errors only show after a submit attempt, so an untouched form doesn't open already flagged.
   const titleError = submitAttempted && !title.trim() ? TITLE_REQUIRED_MESSAGE : undefined;

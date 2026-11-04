@@ -1,6 +1,6 @@
 import { FaIcon } from '@atomic/atm.fa-icon';
 import type { Quest, QuestStatus } from '@domain/model/quest.model';
-import { RiDeleteBinLine, RiEditLine } from 'react-icons/ri';
+import { RiDeleteBinLine, RiEditLine, RiFileCopyLine } from 'react-icons/ri';
 import { style } from './quest-card.component.style';
 import { ADVANCE_LABEL, QUEST_DIFFICULTY_LABEL, formatQuestAge } from './quest-presentation';
 
@@ -10,11 +10,12 @@ interface QuestCardProps {
   onAdvance: (quest: Quest) => void;
   onEdit?: (quest: Quest) => void;
   onDelete?: (quest: Quest) => void;
+  onDuplicate?: (quest: Quest) => void;
   draggable?: boolean;
 }
 
 export function QuestCard(props: QuestCardProps) {
-  const { quest, columnStatus, onAdvance, onEdit, onDelete, draggable = true } = props;
+  const { quest, columnStatus, onAdvance, onEdit, onDelete, onDuplicate, draggable = true } = props;
   const advanceLabel = ADVANCE_LABEL[columnStatus];
   const classes = style({ columnStatus });
 
@@ -30,6 +31,15 @@ export function QuestCard(props: QuestCardProps) {
       <div className="flex items-start justify-between gap-xs">
         <h3 className={classes.title()}>{quest.title}</h3>
         <div className="flex items-center gap-xs">
+          {onDuplicate && (
+            <button
+              type="button"
+              onClick={() => onDuplicate(quest)}
+              className="text-neutral hover:text-primary transition-colors cursor-pointer p-1"
+              aria-label={`Duplicar missão ${quest.title}`}>
+              <RiFileCopyLine className="w-4 h-4" />
+            </button>
+          )}
           {onEdit && (
             <button
               type="button"

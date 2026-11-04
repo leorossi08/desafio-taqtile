@@ -107,4 +107,24 @@ describe('CreateQuestModal', () => {
 
     expect(screen.getByRole('alert')).toHaveTextContent('Falha ao publicar a missão');
   });
+
+  it('pre-populates form fields when initialValues are provided', () => {
+    render(
+      <CreateQuestModal
+        opened
+        onClose={vi.fn()}
+        onSubmit={vi.fn()}
+        isLoading={false}
+        initialValues={{
+          title: 'Enfrentar o dragão (Cópia)',
+          description: 'Derrote a besta',
+          difficulty: 'high',
+        }}
+      />,
+    );
+
+    expect(screen.getByLabelText('Título da missão')).toHaveValue('Enfrentar o dragão (Cópia)');
+    expect(screen.getByLabelText('Descrição')).toHaveValue('Derrote a besta');
+    expect(screen.getByLabelText('Dificuldade')).toHaveValue('high');
+  });
 });

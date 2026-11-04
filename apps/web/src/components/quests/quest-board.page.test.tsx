@@ -333,4 +333,30 @@ describe('QuestBoardPage', () => {
     await user.click(screen.getByRole('button', { name: 'Continuar Jornada' }));
     expect(screen.queryByText('Nível 2 Alcançado!')).not.toBeInTheDocument();
   });
+
+  it('opens create quest modal pre-filled with cloned data when duplicating', async () => {
+    const user = userEvent.setup();
+    createQuest.mockResolvedValue({
+      ...OPEN_QUEST,
+      id: 'q_copy',
+      title: 'Enfrentar o dragão (Cópia)',
+    });
+
+    render(<QuestBoardPage />);
+
+    await user.click(screen.getByRole('button', { name: `Duplicar missão ${OPEN_QUEST.title}` }));
+
+    expect(screen.getByLabelText('Título da missão')).toHaveValue('Enfrentar o dragão (Cópia)');
+    expect(screen.getByLabelText('Descrição')).toHaveValue(OPEN_QUEST.description);
+    expect(screen.getByLabelText('Dificuldade')).toHaveValue(OPEN_QUEST.difficulty);
+
+    await user.click(screen.getByRole('button', { name: 'Publicar missão' }));
+
+    expect(createQuest).toHaveBeenCalledWith({
+      title: 'Enfrentar o dragão (Cópia)',
+      description: OPEN_QUEST.description,
+      difficulty: OPEN_QUEST.difficulty,
+    });
+    expect(refetch).toHaveBeenCalledTimes(1);
+  });
 });

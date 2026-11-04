@@ -10,6 +10,7 @@ interface QuestColumnProps {
   onAdvance: (quest: Quest) => void;
   onEdit?: (quest: Quest) => void;
   onDelete?: (quest: Quest) => void;
+  onDuplicate?: (quest: Quest) => void;
   onDropQuest?: (questId: string, targetStatus: QuestStatus) => void;
 }
 
@@ -21,6 +22,7 @@ export const QuestColumn = ({
   onAdvance,
   onEdit,
   onDelete,
+  onDuplicate,
   onDropQuest,
 }: QuestColumnProps) => {
   const [isDragOver, setIsDragOver] = useState(false);
@@ -90,6 +92,7 @@ export const QuestColumn = ({
             onAdvance={onAdvance}
             onEdit={onEdit}
             onDelete={onDelete}
+            onDuplicate={onDuplicate}
           />
         ))}
       </div>
