@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { QUEST_DIFFICULTY_LABEL, calculatePlayerProgress, formatQuestAge } from './quest-presentation';
+import { QUEST_DIFFICULTY_LABEL, calculatePlayerProgress, formatQuestAge, sortQuestsByXp } from './quest-presentation';
 
 describe('quest-presentation', () => {
   it('has a label for every quest difficulty', () => {
@@ -59,6 +59,22 @@ describe('quest-presentation', () => {
         currentLevelXp: 25,
         progressPercent: 25,
       });
+    });
+  });
+
+  describe('sortQuestsByXp', () => {
+    const list = [{ xpReward: 10 }, { xpReward: 50 }, { xpReward: 25 }];
+
+    it('returns original list for default order', () => {
+      expect(sortQuestsByXp(list, 'default')).toEqual(list);
+    });
+
+    it('sorts descending by xpReward for desc order', () => {
+      expect(sortQuestsByXp(list, 'desc')).toEqual([{ xpReward: 50 }, { xpReward: 25 }, { xpReward: 10 }]);
+    });
+
+    it('sorts ascending by xpReward for asc order', () => {
+      expect(sortQuestsByXp(list, 'asc')).toEqual([{ xpReward: 10 }, { xpReward: 25 }, { xpReward: 50 }]);
     });
   });
 });

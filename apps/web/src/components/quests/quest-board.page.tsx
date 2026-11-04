@@ -14,12 +14,13 @@ import { EditQuestModal } from './edit-quest-modal.component';
 import { QuestBoardHeader } from './quest-board-header.component';
 import { QuestColumn } from './quest-column.component';
 import { QuestPlayerHud } from './quest-player-hud.component';
-import { NEXT_STATUS, QUEST_STATUS_COLUMNS } from './quest-presentation';
+import { NEXT_STATUS, QUEST_STATUS_COLUMNS, sortQuestsByXp, type XpSortOrder } from './quest-presentation';
 
 const QuestBoardPage = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [selectedDifficulties, setSelectedDifficulties] = useState<QuestDifficulty[]>([]);
+  const [xpSort, setXpSort] = useState<XpSortOrder>('default');
 
   const handleDifficultyToggle = (diff: QuestDifficulty) => {
     setSelectedDifficulties(prev => (prev.includes(diff) ? prev.filter(d => d !== diff) : [...prev, diff]));
@@ -94,11 +95,14 @@ const QuestBoardPage = () => {
         ? quests
         : quests.filter(quest => selectedDifficulties.includes(quest.difficulty));
 
-    return QUEST_STATUS_COLUMNS.map(column => ({
-      ...column,
-      quests: filteredQuests.filter(quest => effectiveStatus(quest) === column.status),
-    }));
-  }, [quests, selectedDifficulties, effectiveStatus]);
+    return QUEST_STATUS_COLUMNS.map(column => {
+      const columnQuests = filteredQuests.filter(quest => effectiveStatus(quest) === column.status);
+      return {
+        ...column,
+        quests: sortQuestsByXp(columnQuests, xpSort),
+      };
+    });
+  }, [quests, selectedDifficulties, effectiveStatus, xpSort]);
 
   const handleCreateQuest = async (input: QuestInput) => {
     const created = await createQuest(input);
@@ -136,6 +140,8 @@ const QuestBoardPage = () => {
           onSearchChange={setSearchTerm}
           selectedDifficulties={selectedDifficulties}
           onDifficultyToggle={handleDifficultyToggle}
+          xpSort={xpSort}
+          onXpSortChange={setXpSort}
         />
       </Col>
 

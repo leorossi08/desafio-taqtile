@@ -256,4 +256,49 @@ describe('QuestBoardPage', () => {
     expect(screen.queryByText('Missão Fácil')).not.toBeInTheDocument();
     expect(screen.getByText('Missão Difícil')).toBeInTheDocument();
   });
+
+  it('sorts quests by XP reward inside columns', async () => {
+    const user = userEvent.setup();
+    const easyQuest: Quest = {
+      ...OPEN_QUEST,
+      id: 'q_easy',
+      title: 'Missão Fácil (10 XP)',
+      difficulty: 'easy',
+      xpReward: 10,
+    };
+    const highQuest: Quest = {
+      ...OPEN_QUEST,
+      id: 'q_high',
+      title: 'Missão Difícil (50 XP)',
+      difficulty: 'high',
+      xpReward: 50,
+    };
+    useListQuestsMock.mockReturnValue({
+      quests: [easyQuest, highQuest],
+      isLoading: false,
+      error: null,
+      refetch,
+    });
+
+    render(<QuestBoardPage />);
+
+    const sortSelect = screen.getByLabelText('Ordenar por XP');
+
+    // Default: easyQuest appears first, highQuest second
+    let cards = screen.getAllByRole('article');
+    expect(cards[0]).toHaveTextContent('Missão Fácil (10 XP)');
+    expect(cards[1]).toHaveTextContent('Missão Difícil (50 XP)');
+
+    // Select "Maior XP primeiro" (desc)
+    await user.selectOptions(sortSelect, 'desc');
+    cards = screen.getAllByRole('article');
+    expect(cards[0]).toHaveTextContent('Missão Difícil (50 XP)');
+    expect(cards[1]).toHaveTextContent('Missão Fácil (10 XP)');
+
+    // Select "Menor XP primeiro" (asc)
+    await user.selectOptions(sortSelect, 'asc');
+    cards = screen.getAllByRole('article');
+    expect(cards[0]).toHaveTextContent('Missão Fácil (10 XP)');
+    expect(cards[1]).toHaveTextContent('Missão Difícil (50 XP)');
+  });
 });

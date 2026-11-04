@@ -42,3 +42,15 @@ export function calculatePlayerProgress(quests: Array<{ status: QuestStatus; xpR
     progressPercent,
   };
 }
+
+export type XpSortOrder = 'default' | 'desc' | 'asc';
+
+export function sortQuestsByXp<T extends { xpReward: number }>(quests: T[], order: XpSortOrder): T[] {
+  if (order === 'desc') {
+    return [...quests].sort((a, b) => b.xpReward - a.xpReward);
+  }
+  if (order === 'asc') {
+    return [...quests].sort((a, b) => a.xpReward - b.xpReward);
+  }
+  return quests;
+}
