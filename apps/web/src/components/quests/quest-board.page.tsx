@@ -17,7 +17,9 @@ import { QuestColumn } from './quest-column.component';
 import { QuestPlayerHud } from './quest-player-hud.component';
 import {
   NEXT_STATUS,
+  PREVIOUS_STATUS,
   QUEST_STATUS_COLUMNS,
+  STATUS_COLUMN_TITLE,
   calculatePlayerProgress,
   sortQuestsByXp,
   type XpSortOrder,
@@ -29,6 +31,7 @@ const QuestBoardPage = () => {
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [selectedDifficulties, setSelectedDifficulties] = useState<QuestDifficulty[]>([]);
   const [xpSort, setXpSort] = useState<XpSortOrder>('default');
+  const [liveAnnouncement, setLiveAnnouncement] = useState('');
 
   const handleDifficultyToggle = (diff: QuestDifficulty) => {
     setSelectedDifficulties(prev => (prev.includes(diff) ? prev.filter(d => d !== diff) : [...prev, diff]));
@@ -92,16 +95,35 @@ const QuestBoardPage = () => {
       if (!updated) {
         setStatusOverrides(prev => ({ ...prev, [questId]: previousStatus }));
         setBoardActionError('Falha ao mover a missão. A posição foi revertida.');
+        setLiveAnnouncement('Falha ao mover a missão. A posição foi revertida.');
       } else {
+        setLiveAnnouncement(`Missão "${quest.title}" movida para ${STATUS_COLUMN_TITLE[targetStatus]}.`);
         refetch();
       }
     } catch {
       setStatusOverrides(prev => ({ ...prev, [questId]: previousStatus }));
       setBoardActionError('Falha ao mover a missão. A posição foi revertida.');
+      setLiveAnnouncement('Falha ao mover a missão. A posição foi revertida.');
     }
   };
 
   const handleAdvance = async (quest: Quest) => {
+    const next = NEXT_STATUS[effectiveStatus(quest)];
+    if (!next) {
+      return;
+    }
+    await moveQuestOptimistically(quest.id, next);
+  };
+
+  const handleMoveBackward = async (quest: Quest) => {
+    const prev = PREVIOUS_STATUS[effectiveStatus(quest)];
+    if (!prev) {
+      return;
+    }
+    await moveQuestOptimistically(quest.id, prev);
+  };
+
+  const handleMoveForward = async (quest: Quest) => {
     const next = NEXT_STATUS[effectiveStatus(quest)];
     if (!next) {
       return;
@@ -243,6 +265,8 @@ const QuestBoardPage = () => {
                 onEdit={setEditingQuest}
                 onDelete={setDeletingQuest}
                 onDuplicate={handleDuplicateQuest}
+                onMoveBackward={handleMoveBackward}
+                onMoveForward={handleMoveForward}
                 onDropQuest={handleDropQuest}
                 isLoading={isLoading}
               />
@@ -250,6 +274,10 @@ const QuestBoardPage = () => {
           </div>
         </Col>
       )}
+
+      <div aria-live="polite" aria-atomic="true" className="sr-only">
+        {liveAnnouncement}
+      </div>
 
       <CreateQuestModal
         opened={isCreateModalOpen}

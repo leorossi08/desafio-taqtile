@@ -19,6 +19,17 @@ export const NEXT_STATUS: Partial<Record<QuestStatus, QuestStatus>> = {
   in_progress: 'resolved',
 };
 
+export const PREVIOUS_STATUS: Partial<Record<QuestStatus, QuestStatus>> = {
+  in_progress: 'open',
+  resolved: 'in_progress',
+};
+
+export const STATUS_COLUMN_TITLE: Record<QuestStatus, string> = {
+  open: 'Pergaminhos Novos',
+  in_progress: 'Em Jornada',
+  resolved: 'Lendas Concluídas',
+};
+
 export const ADVANCE_LABEL: Partial<Record<QuestStatus, string>> = {
   open: 'Aceitar missão',
   in_progress: 'Selar a vitória',

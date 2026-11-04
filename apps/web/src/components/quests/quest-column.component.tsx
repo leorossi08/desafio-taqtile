@@ -30,6 +30,8 @@ interface QuestColumnProps {
   onEdit?: (quest: Quest) => void;
   onDelete?: (quest: Quest) => void;
   onDuplicate?: (quest: Quest) => void;
+  onMoveBackward?: (quest: Quest) => void;
+  onMoveForward?: (quest: Quest) => void;
   onDropQuest?: (questId: string, targetStatus: QuestStatus) => void;
   isLoading?: boolean;
 }
@@ -43,6 +45,8 @@ export const QuestColumn = ({
   onEdit,
   onDelete,
   onDuplicate,
+  onMoveBackward,
+  onMoveForward,
   onDropQuest,
   isLoading = false,
 }: QuestColumnProps) => {
@@ -125,6 +129,8 @@ export const QuestColumn = ({
             onEdit={onEdit}
             onDelete={onDelete}
             onDuplicate={onDuplicate}
+            onMoveBackward={status !== 'open' ? onMoveBackward : undefined}
+            onMoveForward={status !== 'resolved' ? onMoveForward : undefined}
           />
         ))}
       </div>

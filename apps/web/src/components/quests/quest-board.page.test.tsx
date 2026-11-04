@@ -384,4 +384,27 @@ describe('QuestBoardPage', () => {
     await user.click(screen.getByRole('button', { name: 'Ativar modo claro' }));
     expect(document.documentElement.classList.contains('dark')).toBe(false);
   });
+
+  it('allows moving cards across columns with keyboard movement buttons and announces to ARIA live region', async () => {
+    const user = userEvent.setup();
+    updateQuest.mockResolvedValue({
+      ...OPEN_QUEST,
+      status: 'in_progress',
+    });
+
+    render(<QuestBoardPage />);
+
+    // In 'open' column, move backward is not present, only move forward
+    expect(
+      screen.queryByRole('button', { name: `Mover missão ${OPEN_QUEST.title} para coluna anterior` }),
+    ).not.toBeInTheDocument();
+
+    const forwardBtn = screen.getByRole('button', {
+      name: `Mover missão ${OPEN_QUEST.title} para próxima coluna`,
+    });
+    await user.click(forwardBtn);
+
+    expect(updateQuest).toHaveBeenCalledWith('q_1', { status: 'in_progress' });
+    expect(await screen.findByText(`Missão "${OPEN_QUEST.title}" movida para Em Jornada.`)).toBeInTheDocument();
+  });
 });

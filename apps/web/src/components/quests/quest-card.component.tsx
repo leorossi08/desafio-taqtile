@@ -1,6 +1,6 @@
 import { FaIcon } from '@atomic/atm.fa-icon';
 import type { Quest, QuestStatus } from '@domain/model/quest.model';
-import { RiDeleteBinLine, RiEditLine, RiFileCopyLine } from 'react-icons/ri';
+import { RiArrowLeftLine, RiArrowRightLine, RiDeleteBinLine, RiEditLine, RiFileCopyLine } from 'react-icons/ri';
 import { style } from './quest-card.component.style';
 import { ADVANCE_LABEL, QUEST_DIFFICULTY_LABEL, formatQuestAge } from './quest-presentation';
 
@@ -11,11 +11,23 @@ interface QuestCardProps {
   onEdit?: (quest: Quest) => void;
   onDelete?: (quest: Quest) => void;
   onDuplicate?: (quest: Quest) => void;
+  onMoveBackward?: (quest: Quest) => void;
+  onMoveForward?: (quest: Quest) => void;
   draggable?: boolean;
 }
 
 export function QuestCard(props: QuestCardProps) {
-  const { quest, columnStatus, onAdvance, onEdit, onDelete, onDuplicate, draggable = true } = props;
+  const {
+    quest,
+    columnStatus,
+    onAdvance,
+    onEdit,
+    onDelete,
+    onDuplicate,
+    onMoveBackward,
+    onMoveForward,
+    draggable = true,
+  } = props;
   const advanceLabel = ADVANCE_LABEL[columnStatus];
   const classes = style({ columnStatus });
 
@@ -31,11 +43,29 @@ export function QuestCard(props: QuestCardProps) {
       <div className="flex items-start justify-between gap-xs">
         <h3 className={classes.title()}>{quest.title}</h3>
         <div className="flex items-center gap-xs">
+          {onMoveBackward && (
+            <button
+              type="button"
+              onClick={() => onMoveBackward(quest)}
+              className="text-neutral hover:text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded transition-colors cursor-pointer p-1"
+              aria-label={`Mover missão ${quest.title} para coluna anterior`}>
+              <RiArrowLeftLine className="w-4 h-4" />
+            </button>
+          )}
+          {onMoveForward && (
+            <button
+              type="button"
+              onClick={() => onMoveForward(quest)}
+              className="text-neutral hover:text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded transition-colors cursor-pointer p-1"
+              aria-label={`Mover missão ${quest.title} para próxima coluna`}>
+              <RiArrowRightLine className="w-4 h-4" />
+            </button>
+          )}
           {onDuplicate && (
             <button
               type="button"
               onClick={() => onDuplicate(quest)}
-              className="text-neutral hover:text-primary transition-colors cursor-pointer p-1"
+              className="text-neutral hover:text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded transition-colors cursor-pointer p-1"
               aria-label={`Duplicar missão ${quest.title}`}>
               <RiFileCopyLine className="w-4 h-4" />
             </button>
@@ -44,7 +74,7 @@ export function QuestCard(props: QuestCardProps) {
             <button
               type="button"
               onClick={() => onEdit(quest)}
-              className="text-neutral hover:text-primary transition-colors cursor-pointer p-1"
+              className="text-neutral hover:text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded transition-colors cursor-pointer p-1"
               aria-label={`Editar missão ${quest.title}`}>
               <RiEditLine className="w-4 h-4" />
             </button>
@@ -53,7 +83,7 @@ export function QuestCard(props: QuestCardProps) {
             <button
               type="button"
               onClick={() => onDelete(quest)}
-              className="text-neutral hover:text-feedback-danger transition-colors cursor-pointer p-1"
+              className="text-neutral hover:text-feedback-danger focus:outline-none focus-visible:ring-2 focus-visible:ring-feedback-danger rounded transition-colors cursor-pointer p-1"
               aria-label={`Excluir missão ${quest.title}`}>
               <RiDeleteBinLine className="w-4 h-4" />
             </button>
