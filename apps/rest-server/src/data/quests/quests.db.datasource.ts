@@ -59,6 +59,16 @@ export const QuestsDbDatasource = {
     return quest ? toQuestData(quest) : null;
   },
 
+  async delete(id: string): Promise<boolean> {
+    const [quest] = await dbClient
+      .update(questTable)
+      .set({ deletedAt: new Date() })
+      .where(and(eq(questTable.id, id), isNull(questTable.deletedAt)))
+      .returning();
+
+    return Boolean(quest);
+  },
+
   async findOneById(id: string): Promise<QuestData | null> {
     const quest = await dbClient.query.questTable.findFirst({ where: { id, deletedAt: { isNull: true } } });
     return quest ? toQuestData(quest) : null;

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createQuest, listQuests, updateQuest } from './quests.datasource';
+import { createQuest, deleteQuest, listQuests, updateQuest } from './quests.datasource';
 
 const QUEST_RESPONSE = {
   id: 'q_1',
@@ -114,5 +114,20 @@ describe('updateQuest', () => {
       }),
     );
     expect(result.title).toBe('Updated Title');
+  });
+});
+
+describe('deleteQuest', () => {
+  it('sends DELETE to /quests/:id', async () => {
+    mockFetchOnce(null);
+
+    await deleteQuest('q_1');
+
+    expect(fetch).toHaveBeenCalledWith(
+      expect.stringMatching(/\/api\/v1\/quests\/q_1$/),
+      expect.objectContaining({
+        method: 'DELETE',
+      }),
+    );
   });
 });

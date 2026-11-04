@@ -1,6 +1,7 @@
 import { ApiError } from '@core/http/http-client';
 import type { Quest } from '@domain/model/quest.model';
 import { useCreateQuest } from '@domain/quests/use-create-quest.use-case';
+import { useDeleteQuest } from '@domain/quests/use-delete-quest.use-case';
 import { useListQuests } from '@domain/quests/use-list-quests.use-case';
 import { useUpdateQuest } from '@domain/quests/use-update-quest.use-case';
 import { render, screen } from '@testing-library/react';
@@ -20,9 +21,14 @@ vi.mock('@domain/quests/use-update-quest.use-case', () => ({
   useUpdateQuest: vi.fn(),
 }));
 
+vi.mock('@domain/quests/use-delete-quest.use-case', () => ({
+  useDeleteQuest: vi.fn(),
+}));
+
 const useListQuestsMock = vi.mocked(useListQuests);
 const useCreateQuestMock = vi.mocked(useCreateQuest);
 const useUpdateQuestMock = vi.mocked(useUpdateQuest);
+const useDeleteQuestMock = vi.mocked(useDeleteQuest);
 
 const OPEN_QUEST: Quest = {
   id: 'q_1',
@@ -37,14 +43,17 @@ const OPEN_QUEST: Quest = {
 const refetch = vi.fn();
 const createQuest = vi.fn();
 const updateQuest = vi.fn();
+const deleteQuest = vi.fn();
 
 beforeEach(() => {
   refetch.mockReset();
   createQuest.mockReset();
   updateQuest.mockReset();
+  deleteQuest.mockReset();
   useListQuestsMock.mockReturnValue({ quests: [OPEN_QUEST], isLoading: false, error: null, refetch });
   useCreateQuestMock.mockReturnValue({ createQuest, isLoading: false, error: null });
   useUpdateQuestMock.mockReturnValue({ updateQuest, isLoading: false, error: null });
+  useDeleteQuestMock.mockReturnValue({ deleteQuest, isLoading: false, error: null });
 });
 
 describe('QuestBoardPage', () => {
@@ -116,6 +125,20 @@ describe('QuestBoardPage', () => {
       description: OPEN_QUEST.description,
       difficulty: OPEN_QUEST.difficulty,
     });
+    expect(refetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('opens delete confirmation modal and deletes quest on confirm', async () => {
+    const user = userEvent.setup();
+    deleteQuest.mockResolvedValue(true);
+    render(<QuestBoardPage />);
+
+    await user.click(screen.getByRole('button', { name: `Excluir missão ${OPEN_QUEST.title}` }));
+    expect(screen.getByRole('heading', { name: 'Excluir missão' })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Excluir' }));
+
+    expect(deleteQuest).toHaveBeenCalledWith('q_1');
     expect(refetch).toHaveBeenCalledTimes(1);
   });
 

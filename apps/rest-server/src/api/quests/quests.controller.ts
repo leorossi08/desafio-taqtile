@@ -1,6 +1,7 @@
 import { Elysia, status } from 'elysia';
 import { ErrorsResponse } from '#api/common/common.payload.js';
 import { CreateQuestUseCase } from '#domain/quests/create-quest.use-case.js';
+import { DeleteQuestUseCase } from '#domain/quests/delete-quest.use-case.js';
 import { GetQuestUseCase } from '#domain/quests/get-quest.use-case.js';
 import { ListQuestsUseCase } from '#domain/quests/list-quests.use-case.js';
 import { UpdateQuestUseCase } from '#domain/quests/update-quest.use-case.js';
@@ -50,5 +51,18 @@ export const QuestsController = new Elysia({ name: 'QuestsController', prefix: '
       params: QuestParams,
       body: UpdateQuestRequest,
       response: { 200: 'QuestResponse', 404: 'ErrorsResponse', 422: 'ErrorsResponse' },
+    },
+  )
+
+  .delete(
+    '/:id',
+    async ({ params }) => {
+      await DeleteQuestUseCase.exec(params.id);
+      return status(204);
+    },
+    {
+      detail: { description: 'Soft delete a quest.' },
+      params: QuestParams,
+      response: { 404: 'ErrorsResponse', 422: 'ErrorsResponse' },
     },
   );

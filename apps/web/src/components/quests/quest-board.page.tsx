@@ -4,10 +4,12 @@ import { LoadingCentered } from '@atomic/mol.loading';
 import { Col, Grid } from '@atomic/obj.grid';
 import type { Quest, QuestInput, QuestStatus, UpdateQuestInput } from '@domain/model/quest.model';
 import { useCreateQuest } from '@domain/quests/use-create-quest.use-case';
+import { useDeleteQuest } from '@domain/quests/use-delete-quest.use-case';
 import { useListQuests } from '@domain/quests/use-list-quests.use-case';
 import { useUpdateQuest } from '@domain/quests/use-update-quest.use-case';
 import { useCallback, useMemo, useState } from 'react';
 import { CreateQuestModal } from './create-quest-modal.component';
+import { DeleteQuestModal } from './delete-quest-modal.component';
 import { EditQuestModal } from './edit-quest-modal.component';
 import { QuestBoardHeader } from './quest-board-header.component';
 import { QuestColumn } from './quest-column.component';
@@ -18,8 +20,10 @@ const QuestBoardPage = () => {
   const { quests, isLoading, error, refetch } = useListQuests();
   const { createQuest, isLoading: isCreating, error: createError } = useCreateQuest();
   const { updateQuest, isLoading: isUpdating, error: updateError } = useUpdateQuest();
+  const { deleteQuest, isLoading: isDeleting, error: deleteError } = useDeleteQuest();
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [editingQuest, setEditingQuest] = useState<Quest | null>(null);
+  const [deletingQuest, setDeletingQuest] = useState<Quest | null>(null);
   const [statusOverrides, setStatusOverrides] = useState<Record<string, QuestStatus>>({});
   // Only the first load replaces the board with a spinner; refetches keep the current columns on screen.
   const isInitialLoading = isLoading && quests.length === 0;
@@ -69,6 +73,15 @@ const QuestBoardPage = () => {
     return Boolean(updated);
   };
 
+  const handleDeleteQuest = async (id: string) => {
+    const success = await deleteQuest(id);
+    if (success) {
+      setDeletingQuest(null);
+      refetch();
+    }
+    return success;
+  };
+
   return (
     <Grid className="max-w-[1100px] py-lg">
       <Col sm={12} className="mb-lg">
@@ -106,6 +119,7 @@ const QuestBoardPage = () => {
                 quests={column.quests}
                 onAdvance={handleAdvance}
                 onEdit={setEditingQuest}
+                onDelete={setDeletingQuest}
               />
             ))}
           </div>
@@ -127,6 +141,15 @@ const QuestBoardPage = () => {
         onSubmit={handleEditQuest}
         isLoading={isUpdating}
         errorMessage={updateError?.message}
+      />
+
+      <DeleteQuestModal
+        quest={deletingQuest}
+        opened={Boolean(deletingQuest)}
+        onClose={() => setDeletingQuest(null)}
+        onConfirm={handleDeleteQuest}
+        isLoading={isDeleting}
+        errorMessage={deleteError?.message}
       />
     </Grid>
   );
