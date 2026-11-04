@@ -4,11 +4,12 @@ import { describe, expect, it, vi } from 'vitest';
 import { CreateQuestModal } from './create-quest-modal.component';
 
 describe('CreateQuestModal', () => {
-  it('marks both fields as required', () => {
+  it('marks both fields as required and defaults difficulty to normal', () => {
     render(<CreateQuestModal opened onClose={vi.fn()} onSubmit={vi.fn()} isLoading={false} />);
 
     expect(screen.getByLabelText('Título da missão')).toBeRequired();
     expect(screen.getByLabelText('Descrição')).toBeRequired();
+    expect(screen.getByLabelText('Dificuldade')).toHaveValue('normal');
   });
 
   it('explains which fields are missing instead of submitting', async () => {
@@ -54,9 +55,31 @@ describe('CreateQuestModal', () => {
     await user.type(screen.getByLabelText('Descrição'), '  Derrote a besta  ');
     await user.click(screen.getByRole('button', { name: 'Publicar missão' }));
 
-    expect(onSubmit).toHaveBeenCalledWith({ title: 'Enfrentar o dragão', description: 'Derrote a besta' });
+    expect(onSubmit).toHaveBeenCalledWith({
+      title: 'Enfrentar o dragão',
+      description: 'Derrote a besta',
+      difficulty: 'normal',
+    });
     expect(screen.getByLabelText('Título da missão')).toHaveValue('');
     expect(screen.getByLabelText('Descrição')).toHaveValue('');
+    expect(screen.getByLabelText('Dificuldade')).toHaveValue('normal');
+  });
+
+  it('submits the chosen difficulty when selected', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn().mockResolvedValue(true);
+    render(<CreateQuestModal opened onClose={vi.fn()} onSubmit={onSubmit} isLoading={false} />);
+
+    await user.type(screen.getByLabelText('Título da missão'), 'Enfrentar o dragão');
+    await user.type(screen.getByLabelText('Descrição'), 'Derrote a besta');
+    await user.selectOptions(screen.getByLabelText('Dificuldade'), 'high');
+    await user.click(screen.getByRole('button', { name: 'Publicar missão' }));
+
+    expect(onSubmit).toHaveBeenCalledWith({
+      title: 'Enfrentar o dragão',
+      description: 'Derrote a besta',
+      difficulty: 'high',
+    });
   });
 
   it('keeps the form filled when the submission fails', async () => {

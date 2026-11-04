@@ -47,13 +47,32 @@ describe('POST /quests', () => {
     });
   });
 
-  it('should ignore a difficulty sent by the client', async () => {
-    const body = { title: 'Urgent: production checkout is down', description: 'desc', difficulty: 'high' } as any;
+  it('should create quest successfully with the chosen difficulty and matching xp reward', async () => {
+    const body = {
+      title: 'Urgent: production checkout is down',
+      description: 'Payment gateway timeout',
+      difficulty: 'high' as const,
+    };
     const response = await requestMaker.post({ endpoint, body });
 
     const questDb = (await dbClient.query.questTable.findFirst({ where: { id: questId } }))!;
     checkQuest(response.data, questDb);
-    expect(questDb.difficulty).toBe('normal');
+    expect(questDb.difficulty).toBe('high');
+    expect(response.data.difficulty).toBe('high');
+    expect(response.data.xpReward).toBe(50);
+  });
+
+  it('should give an error if difficulty is invalid', async () => {
+    const body = { title: 'Invalid difficulty', description: 'desc', difficulty: 'invalid' } as any;
+    const response = await requestMaker.post({ endpoint, body, expectedStatus: 422 });
+
+    checkErrors(response, [
+      {
+        code: 'VAL_01',
+        message: invalidDataMessage,
+        details: [{ message: expect.any(String) }],
+      },
+    ]);
   });
 
   it('should give an error if title is missing', async () => {

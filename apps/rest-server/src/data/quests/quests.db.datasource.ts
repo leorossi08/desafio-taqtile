@@ -24,7 +24,7 @@ export const QuestsDbDatasource = {
 
     const [quest] = await dbClient
       .insert(questTable)
-      .values({ ...input, id, createdAt })
+      .values({ ...input, difficulty: input.difficulty ?? 'normal', id, createdAt })
       .returning();
 
     return toQuestData(quest!);
