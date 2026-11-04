@@ -9,6 +9,7 @@ export interface ModalProps {
   onClose?: () => void;
   title: string;
   hideTitle?: boolean;
+  description?: string;
   children?: React.ReactNode;
 }
 
@@ -28,6 +29,7 @@ export const Modal: React.FC<ModalProps> = props => (
             <FaIcon.Close />
           </Dialog.Close>
           <Dialog.Title className={props.hideTitle ? 'sr-only' : style().title()}>{props.title}</Dialog.Title>
+          <Dialog.Description className="sr-only">{props.description ?? props.title}</Dialog.Description>
           {props.children}
         </Dialog.Content>
       </div>
