@@ -1,10 +1,13 @@
+import { ErrorBoundary } from '@components/common/error-boundary.component';
 import QuestBoardPage from '@components/quests/quest-board.page';
 
 const App = () => {
   return (
-    <main>
-      <QuestBoardPage />
-    </main>
+    <ErrorBoundary>
+      <main>
+        <QuestBoardPage />
+      </main>
+    </ErrorBoundary>
   );
 };
 

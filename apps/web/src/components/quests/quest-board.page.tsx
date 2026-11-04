@@ -1,6 +1,5 @@
 import { Button } from '@atomic/atm.button';
 import { Body } from '@atomic/atm.typography';
-import { LoadingCentered } from '@atomic/mol.loading';
 import { Col, Grid } from '@atomic/obj.grid';
 import { useTheme } from '@core/theme/use-theme';
 import type { Quest, QuestDifficulty, QuestInput, QuestStatus, UpdateQuestInput } from '@domain/model/quest.model';
@@ -205,7 +204,19 @@ const QuestBoardPage = () => {
 
       {isInitialLoading && (
         <Col sm={12}>
-          <LoadingCentered />
+          <div className="grid grid-cols-3 items-start gap-[18px]">
+            {QUEST_STATUS_COLUMNS.map(column => (
+              <QuestColumn
+                key={column.status}
+                status={column.status}
+                title={column.title}
+                subtitle={column.subtitle}
+                quests={[]}
+                onAdvance={() => {}}
+                isLoading={true}
+              />
+            ))}
+          </div>
         </Col>
       )}
 
@@ -233,6 +244,7 @@ const QuestBoardPage = () => {
                 onDelete={setDeletingQuest}
                 onDuplicate={handleDuplicateQuest}
                 onDropQuest={handleDropQuest}
+                isLoading={isLoading}
               />
             ))}
           </div>

@@ -57,12 +57,23 @@ beforeEach(() => {
 });
 
 describe('QuestBoardPage', () => {
-  it('shows the loading state while quests are being fetched', () => {
+  it('shows the loading state with skeletons while quests are being fetched', () => {
     useListQuestsMock.mockReturnValue({ quests: [], isLoading: true, error: null, refetch });
 
     render(<QuestBoardPage />);
 
     expect(screen.queryByText(OPEN_QUEST.title)).not.toBeInTheDocument();
+    expect(screen.getAllByRole('status', { name: 'Carregando missão' }).length).toBeGreaterThan(0);
+  });
+
+  it('shows rich empty states when columns have no quests', () => {
+    useListQuestsMock.mockReturnValue({ quests: [], isLoading: false, error: null, refetch });
+
+    render(<QuestBoardPage />);
+
+    expect(screen.getByText('Nenhum pergaminho novo')).toBeInTheDocument();
+    expect(screen.getByText('Nenhum herói na estrada')).toBeInTheDocument();
+    expect(screen.getByText('Nenhuma lenda concluída')).toBeInTheDocument();
   });
 
   it('keeps the board on screen while refetching', () => {

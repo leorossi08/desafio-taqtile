@@ -1,6 +1,25 @@
 import type { Quest, QuestStatus } from '@domain/model/quest.model';
 import { type DragEvent, useState } from 'react';
+import { QuestCardSkeleton } from './quest-card-skeleton.component';
 import { QuestCard } from './quest-card.component';
+
+const COLUMN_EMPTY_STATES: Record<QuestStatus, { icon: string; title: string; subtitle: string }> = {
+  open: {
+    icon: '📜',
+    title: 'Nenhum pergaminho novo',
+    subtitle: 'A taverna está calma. Que tal afixar uma nova missão no quadro?',
+  },
+  in_progress: {
+    icon: '⚔️',
+    title: 'Nenhum herói na estrada',
+    subtitle: 'Aceite uma das missões abertas para começar sua jornada!',
+  },
+  resolved: {
+    icon: '🏆',
+    title: 'Nenhuma lenda concluída',
+    subtitle: 'Cumpra suas obrigações e tenha suas glórias eternizadas!',
+  },
+};
 
 interface QuestColumnProps {
   status: QuestStatus;
@@ -12,6 +31,7 @@ interface QuestColumnProps {
   onDelete?: (quest: Quest) => void;
   onDuplicate?: (quest: Quest) => void;
   onDropQuest?: (questId: string, targetStatus: QuestStatus) => void;
+  isLoading?: boolean;
 }
 
 export const QuestColumn = ({
@@ -24,6 +44,7 @@ export const QuestColumn = ({
   onDelete,
   onDuplicate,
   onDropQuest,
+  isLoading = false,
 }: QuestColumnProps) => {
   const [isDragOver, setIsDragOver] = useState(false);
 
@@ -77,11 +98,22 @@ export const QuestColumn = ({
       </div>
 
       <div className="flex flex-col gap-[12px] p-[12px]">
-        {quests.length === 0 && (
+        {isLoading && quests.length === 0 && (
+          <div className="flex flex-col gap-[12px]">
+            <QuestCardSkeleton />
+            <QuestCardSkeleton />
+          </div>
+        )}
+        {!isLoading && quests.length === 0 && (
           <div
-            className="border-background-strong rounded-[4px] border border-dashed p-[24px_12px] text-center text-[16px] italic"
-            style={{ color: 'var(--tinta-3)' }}>
-            Nenhum pergaminho aqui.
+            aria-label={`Coluna ${title} vazia`}
+            className="border-background-strong flex flex-col items-center justify-center rounded-[4px] border border-dashed p-[24px_16px] text-center"
+            style={{ background: 'var(--pergaminho-campo)' }}>
+            <span className="text-3xl mb-xs">{COLUMN_EMPTY_STATES[status].icon}</span>
+            <h3 className="font-secondary text-sm font-bold text-neutral-xstrong mb-[2px]">
+              {COLUMN_EMPTY_STATES[status].title}
+            </h3>
+            <p className="text-xs italic text-tinta-3 max-w-[200px]">{COLUMN_EMPTY_STATES[status].subtitle}</p>
           </div>
         )}
         {quests.map(quest => (
