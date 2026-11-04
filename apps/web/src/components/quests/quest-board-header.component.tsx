@@ -57,7 +57,7 @@ export const QuestBoardHeader = ({
                   onClick={() => onDifficultyToggle(diff)}
                   className={`rounded-full px-sm py-[2px] text-xs font-semibold border transition-all cursor-pointer ${
                     isSelected
-                      ? 'bg-primary border-primary text-fixed-white'
+                      ? 'bg-primary border-primary text-fixed-white dark:text-fixed-black dark:font-bold'
                       : 'bg-neutral-xsoft border-background-strong text-tinta-2 hover:border-primary/50'
                   }`}
                   aria-pressed={isSelected}>

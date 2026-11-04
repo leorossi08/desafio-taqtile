@@ -96,7 +96,10 @@ export const QuestColumn = ({
         </div>
         <span
           className="font-secondary flex h-[28px] min-w-[28px] items-center justify-center rounded-full px-sm text-[13px] font-bold"
-          style={{ background: 'var(--color-neutral-strong)', color: 'var(--color-primary-soft)' }}>
+          style={{
+            background: 'var(--contador-coluna-fundo, var(--color-neutral-strong))',
+            color: 'var(--color-primary-soft)',
+          }}>
           {quests.length}
         </span>
       </div>

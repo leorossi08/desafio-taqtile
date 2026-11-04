@@ -56,7 +56,7 @@ export function QuestCard(props: QuestCardProps) {
             <button
               type="button"
               onClick={() => onMoveBackward(quest)}
-              className="text-neutral hover:text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded transition-colors cursor-pointer p-1"
+              className="text-neutral dark:text-slate-300 hover:text-primary dark:hover:text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded transition-colors cursor-pointer p-1"
               aria-label={`Mover missão ${quest.title} para coluna anterior`}>
               <RiArrowLeftLine className="w-4 h-4" />
             </button>
@@ -65,7 +65,7 @@ export function QuestCard(props: QuestCardProps) {
             <button
               type="button"
               onClick={() => onMoveForward(quest)}
-              className="text-neutral hover:text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded transition-colors cursor-pointer p-1"
+              className="text-neutral dark:text-slate-300 hover:text-primary dark:hover:text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded transition-colors cursor-pointer p-1"
               aria-label={`Mover missão ${quest.title} para próxima coluna`}>
               <RiArrowRightLine className="w-4 h-4" />
             </button>
@@ -74,7 +74,7 @@ export function QuestCard(props: QuestCardProps) {
             <button
               type="button"
               onClick={() => onDuplicate(quest)}
-              className="text-neutral hover:text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded transition-colors cursor-pointer p-1"
+              className="text-neutral dark:text-slate-300 hover:text-primary dark:hover:text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded transition-colors cursor-pointer p-1"
               aria-label={`Duplicar missão ${quest.title}`}>
               <RiFileCopyLine className="w-4 h-4" />
             </button>
@@ -83,7 +83,7 @@ export function QuestCard(props: QuestCardProps) {
             <button
               type="button"
               onClick={() => onEdit(quest)}
-              className="text-neutral hover:text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded transition-colors cursor-pointer p-1"
+              className="text-neutral dark:text-slate-300 hover:text-primary dark:hover:text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded transition-colors cursor-pointer p-1"
               aria-label={`Editar missão ${quest.title}`}>
               <RiEditLine className="w-4 h-4" />
             </button>
@@ -92,7 +92,7 @@ export function QuestCard(props: QuestCardProps) {
             <button
               type="button"
               onClick={() => onDelete(quest)}
-              className="text-neutral hover:text-feedback-danger focus:outline-none focus-visible:ring-2 focus-visible:ring-feedback-danger rounded transition-colors cursor-pointer p-1"
+              className="text-neutral dark:text-slate-300 hover:text-feedback-danger dark:hover:text-feedback-danger focus:outline-none focus-visible:ring-2 focus-visible:ring-feedback-danger rounded transition-colors cursor-pointer p-1"
               aria-label={`Excluir missão ${quest.title}`}>
               <RiDeleteBinLine className="w-4 h-4" />
             </button>

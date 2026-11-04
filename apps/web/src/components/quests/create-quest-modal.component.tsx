@@ -166,7 +166,7 @@ export function CreateQuestModal(props: CreateQuestModalProps) {
               aria-label="Prazo"
               value={dueDate}
               onChange={event => setDueDate(event.target.value)}
-              className="h-[44px] w-full rounded-[4px] border border-background-strong bg-[#f5ecd6] px-sm font-primary text-sm text-neutral-strong transition-all hover:ring-2 hover:ring-primary/50 focus:border-primary/50 focus:outline-hidden dark:border-background-strong/40 dark:bg-background cursor-pointer"
+              className="h-[44px] w-full rounded-[4px] border border-background-strong bg-[#f5ecd6] px-sm font-primary text-sm text-neutral-strong transition-all hover:ring-2 hover:ring-primary/50 focus:border-primary/50 focus:outline-hidden dark:border-background-strong/40 dark:bg-background cursor-pointer dark:[color-scheme:dark]"
             />
           </Col>
           <Col sm={12}>
