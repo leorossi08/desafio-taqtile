@@ -76,7 +76,7 @@ const QuestBoardPage = () => {
       </Col>
 
       <Col sm={12} className="mb-lg">
-        <QuestPlayerHud />
+        <QuestPlayerHud quests={quests.map(quest => ({ ...quest, status: effectiveStatus(quest) }))} />
       </Col>
 
       {isInitialLoading && (

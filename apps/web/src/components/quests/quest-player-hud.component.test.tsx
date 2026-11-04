@@ -1,0 +1,56 @@
+import type { Quest } from '@domain/model/quest.model';
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import { QuestPlayerHud } from './quest-player-hud.component';
+
+const RESOLVED_QUEST: Quest = {
+  id: 'q_1',
+  title: 'Dragão vencido',
+  description: 'A besta foi derrotada',
+  status: 'resolved',
+  difficulty: 'high',
+  xpReward: 50,
+  createdAt: '2026-01-01T00:00:00.000Z',
+};
+
+const OPEN_QUEST: Quest = {
+  id: 'q_2',
+  title: 'Missão em aberto',
+  description: 'Ainda não concluída',
+  status: 'open',
+  difficulty: 'normal',
+  xpReward: 25,
+  createdAt: '2026-01-01T00:00:00.000Z',
+};
+
+describe('QuestPlayerHud', () => {
+  it('displays level 1 and 0 XP when no quests are resolved', () => {
+    render(<QuestPlayerHud quests={[OPEN_QUEST]} />);
+
+    expect(screen.getByText('Recruta da Guilda Taqtile · Nível 1')).toBeInTheDocument();
+    expect(screen.getByText('0 / 100 XP')).toBeInTheDocument();
+    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '0');
+  });
+
+  it('displays the sum of XP from resolved quests', () => {
+    render(<QuestPlayerHud quests={[RESOLVED_QUEST, OPEN_QUEST]} />);
+
+    expect(screen.getByText('Recruta da Guilda Taqtile · Nível 1')).toBeInTheDocument();
+    expect(screen.getByText('50 / 100 XP')).toBeInTheDocument();
+    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '50');
+  });
+
+  it('advances to next level when XP reaches or exceeds 100', () => {
+    const secondResolved: Quest = {
+      ...RESOLVED_QUEST,
+      id: 'q_3',
+      xpReward: 75,
+    };
+
+    render(<QuestPlayerHud quests={[RESOLVED_QUEST, secondResolved]} />);
+
+    expect(screen.getByText('Recruta da Guilda Taqtile · Nível 2')).toBeInTheDocument();
+    expect(screen.getByText('25 / 100 XP')).toBeInTheDocument();
+    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '25');
+  });
+});

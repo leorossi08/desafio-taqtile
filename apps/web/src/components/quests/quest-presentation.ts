@@ -27,3 +27,18 @@ export const ADVANCE_LABEL: Partial<Record<QuestStatus, string>> = {
 export function formatQuestAge(createdAt: string): string {
   return `Aberta há ${formatDistanceToNow(new Date(createdAt), { locale: ptBR })}`;
 }
+
+export function calculatePlayerProgress(quests: Array<{ status: QuestStatus; xpReward: number }>) {
+  const totalXp = quests.filter(q => q.status === 'resolved').reduce((sum, q) => sum + q.xpReward, 0);
+
+  const level = Math.floor(totalXp / 100) + 1;
+  const currentLevelXp = totalXp % 100;
+  const progressPercent = currentLevelXp;
+
+  return {
+    totalXp,
+    level,
+    currentLevelXp,
+    progressPercent,
+  };
+}
