@@ -105,6 +105,18 @@ test.describe('Quest Board - Critical Progression Flow', () => {
         return;
       }
 
+      if (method === 'DELETE') {
+        const id = url.pathname.split('/').pop();
+        const questIndex = questsStore.findIndex(q => q.id === id);
+        if (questIndex !== -1) {
+          questsStore.splice(questIndex, 1);
+          await route.fulfill({ status: 204 });
+          return;
+        }
+        await route.fulfill({ status: 404 });
+        return;
+      }
+
       await route.continue();
     });
   });
@@ -169,5 +181,65 @@ test.describe('Quest Board - Critical Progression Flow', () => {
     await expect(page.getByText('50 / 100 XP')).toBeVisible();
     await expect(progressBar).toHaveAttribute('aria-valuenow', '50');
     await expect(page.getByText(/Recruta da Guilda Taqtile · Nível 1/i)).toBeVisible();
+  });
+
+  test('triggers animated Level Up celebration modal and updates RPG rank title upon reaching 100 XP', async ({
+    page,
+  }) => {
+    await page.goto('/');
+
+    await expect(page.getByText(/Recruta da Guilda Taqtile · Nível 1/i)).toBeVisible();
+
+    // Cria primeira missão de 50 XP (high)
+    await page.getByRole('button', { name: 'Nova missão' }).click();
+    await page.getByLabel('Título da missão').fill('Missão Preliminar');
+    await page.getByLabel('Descrição').fill('Primeiro grande desafio para acumular honra.');
+    await page.getByLabel('Dificuldade').selectOption('high');
+    await page.getByRole('button', { name: 'Publicar missão' }).click();
+
+    // Move primeira missão para concluída (50 XP)
+    const card1 = page
+      .getByRole('region', { name: 'Pergaminhos Novos' })
+      .locator('article', { hasText: 'Missão Preliminar' });
+    await card1.getByRole('button', { name: 'Aceitar missão' }).click();
+    const inProgressCard1 = page
+      .getByRole('region', { name: 'Em Jornada' })
+      .locator('article', { hasText: 'Missão Preliminar' });
+    await inProgressCard1.getByRole('button', { name: 'Selar a vitória' }).click();
+
+    await expect(page.getByText('50 / 100 XP')).toBeVisible();
+
+    // Cria segunda missão de 50 XP (high)
+    await page.getByRole('button', { name: 'Nova missão' }).click();
+    await page.getByLabel('Título da missão').fill('Batalha Decisiva');
+    await page.getByLabel('Descrição').fill('Segundo desafio para atingir 100 XP e subir de nível.');
+    await page.getByLabel('Dificuldade').selectOption('high');
+    await page.getByRole('button', { name: 'Publicar missão' }).click();
+
+    // Move segunda missão para concluída (50 + 50 = 100 XP -> Level Up!)
+    const card2 = page
+      .getByRole('region', { name: 'Pergaminhos Novos' })
+      .locator('article', { hasText: 'Batalha Decisiva' });
+    await card2.getByRole('button', { name: 'Aceitar missão' }).click();
+    const inProgressCard2 = page
+      .getByRole('region', { name: 'Em Jornada' })
+      .locator('article', { hasText: 'Batalha Decisiva' });
+    await inProgressCard2.getByRole('button', { name: 'Selar a vitória' }).click();
+
+    // Modal de celebração Level Up deve surgir na tela
+    const levelUpHeading = page.getByRole('heading', { name: 'Subiu de Nível!' });
+    await expect(levelUpHeading).toBeVisible();
+    await expect(page.getByText('Nível 2 Alcançado!')).toBeVisible();
+    await expect(page.getByText('Título: Aventureiro')).toBeVisible();
+
+    // Fechar modal de Level Up
+    await page.getByRole('button', { name: 'Continuar Jornada' }).click();
+    await expect(levelUpHeading).not.toBeVisible();
+
+    // O HUD do jogador deve exibir o novo título dinâmico de RPG e progresso zerado no nível 2
+    await expect(page.getByText(/Aventureiro da Guilda Taqtile · Nível 2/i)).toBeVisible();
+    await expect(page.getByText('0 / 100 XP')).toBeVisible();
+    const progressBar = page.getByRole('progressbar', { name: 'Experiência até o próximo nível' });
+    await expect(progressBar).toHaveAttribute('aria-valuenow', '0');
   });
 });
