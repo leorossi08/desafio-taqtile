@@ -31,6 +31,7 @@ const QuestBoardPage = () => {
   const { createQuest, isLoading: isCreating, error: createError } = useCreateQuest();
   const { updateQuest, isLoading: isUpdating, error: updateError } = useUpdateQuest();
   const { deleteQuest, isLoading: isDeleting, error: deleteError } = useDeleteQuest();
+  const [boardActionError, setBoardActionError] = useState<string | null>(null);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [editingQuest, setEditingQuest] = useState<Quest | null>(null);
   const [deletingQuest, setDeletingQuest] = useState<Quest | null>(null);
@@ -43,30 +44,43 @@ const QuestBoardPage = () => {
     [statusOverrides],
   );
 
+  const moveQuestOptimistically = async (questId: string, targetStatus: QuestStatus) => {
+    const quest = quests.find(q => q.id === questId);
+    if (!quest) {
+      return;
+    }
+    const previousStatus = effectiveStatus(quest);
+    if (previousStatus === targetStatus) {
+      return;
+    }
+
+    setBoardActionError(null);
+    setStatusOverrides(prev => ({ ...prev, [questId]: targetStatus }));
+
+    try {
+      const updated = await updateQuest(questId, { status: targetStatus });
+      if (!updated) {
+        setStatusOverrides(prev => ({ ...prev, [questId]: previousStatus }));
+        setBoardActionError('Falha ao mover a missão. A posição foi revertida.');
+      } else {
+        refetch();
+      }
+    } catch {
+      setStatusOverrides(prev => ({ ...prev, [questId]: previousStatus }));
+      setBoardActionError('Falha ao mover a missão. A posição foi revertida.');
+    }
+  };
+
   const handleAdvance = async (quest: Quest) => {
     const next = NEXT_STATUS[effectiveStatus(quest)];
     if (!next) {
       return;
     }
-
-    setStatusOverrides(previous => ({ ...previous, [quest.id]: next }));
-    const updated = await updateQuest(quest.id, { status: next });
-    if (updated) {
-      refetch();
-    }
+    await moveQuestOptimistically(quest.id, next);
   };
 
   const handleDropQuest = async (questId: string, targetStatus: QuestStatus) => {
-    const quest = quests.find(q => q.id === questId);
-    if (!quest || effectiveStatus(quest) === targetStatus) {
-      return;
-    }
-
-    setStatusOverrides(previous => ({ ...previous, [questId]: targetStatus }));
-    const updated = await updateQuest(questId, { status: targetStatus });
-    if (updated) {
-      refetch();
-    }
+    await moveQuestOptimistically(questId, targetStatus);
   };
 
   const columns = useMemo(
@@ -118,6 +132,22 @@ const QuestBoardPage = () => {
       <Col sm={12} className="mb-lg">
         <QuestPlayerHud quests={quests.map(quest => ({ ...quest, status: effectiveStatus(quest) }))} />
       </Col>
+
+      {boardActionError && (
+        <Col sm={12} className="mb-md">
+          <div
+            role="alert"
+            className="bg-feedback-danger/10 border-feedback-danger text-feedback-danger flex items-center justify-between rounded-[4px] border p-sm text-sm">
+            <span>{boardActionError}</span>
+            <button
+              type="button"
+              onClick={() => setBoardActionError(null)}
+              className="text-feedback-danger hover:underline ml-sm font-semibold cursor-pointer">
+              Fechar
+            </button>
+          </div>
+        </Col>
+      )}
 
       {isInitialLoading && (
         <Col sm={12}>

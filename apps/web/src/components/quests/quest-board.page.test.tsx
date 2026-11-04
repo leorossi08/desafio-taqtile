@@ -4,7 +4,7 @@ import { useCreateQuest } from '@domain/quests/use-create-quest.use-case';
 import { useDeleteQuest } from '@domain/quests/use-delete-quest.use-case';
 import { useListQuests } from '@domain/quests/use-list-quests.use-case';
 import { useUpdateQuest } from '@domain/quests/use-update-quest.use-case';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import QuestBoardPage from './quest-board.page';
@@ -169,6 +169,27 @@ describe('QuestBoardPage', () => {
     fireEvent.drop(column, { dataTransfer });
 
     expect(updateQuest).toHaveBeenCalledWith('q_1', { status: 'resolved' });
+  });
+
+  it('rolls back position and shows error when moving quest fails', async () => {
+    updateQuest.mockResolvedValue(null);
+    render(<QuestBoardPage />);
+
+    const column = screen.getByLabelText('Lendas Concluídas');
+    const dataTransfer = {
+      data: { 'text/plain': 'q_1' } as Record<string, string>,
+      setData: vi.fn(),
+      getData: (key: string) => dataTransfer.data[key],
+      effectAllowed: 'move',
+      dropEffect: 'move',
+    };
+
+    fireEvent.dragOver(column, { dataTransfer });
+    await act(async () => {
+      fireEvent.drop(column, { dataTransfer });
+    });
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Falha ao mover a missão. A posição foi revertida.');
   });
 
   it('creates a quest and refetches the board on success', async () => {
