@@ -8,7 +8,7 @@ Este documento reúne todas as referências, bibliotecas, documentações oficia
 
 - **Antigravity / OpenCode (Google DeepMind)**
   - **Aplicação:** Utilizado como copiloto e agente autônomo de pair programming ao longo de todo o ciclo de vida do projeto. Auxiliou na análise de requisitos, elaboração do planejamento de cada funcionalidade, geração de testes automatizados unitários e de integração, refatoração de código aderente à Clean Architecture e execução de migrações Drizzle.
-  - **Sessão:** Histórico e rastreamento preservados conforme as diretrizes do desafio.
+  - **Histórico & Prompts:** O log bruto de telemetria de sessão está registrado em [`.opencode/logs/session.jsonl`](.opencode/logs/session.jsonl). O detalhamento e organização cronológica dos prompts utilizados encontram-se documentados em [`PROMPTS.md`](PROMPTS.md).
 
 ---
 
