@@ -150,9 +150,14 @@ describe('updateQuest', () => {
 
 describe('deleteQuest', () => {
   it('sends DELETE to /quests/:id', async () => {
-    mockFetchOnce(null);
+    const response = {
+      ok: true,
+      status: 204,
+      json: vi.fn().mockRejectedValue(new SyntaxError('Unexpected end of JSON input')),
+    } as unknown as Response;
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response));
 
-    await deleteQuest('q_1');
+    await expect(deleteQuest('q_1')).resolves.toBeUndefined();
 
     expect(fetch).toHaveBeenCalledWith(
       expect.stringMatching(/\/api\/v1\/quests\/q_1$/),

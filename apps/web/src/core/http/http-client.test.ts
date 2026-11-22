@@ -29,6 +29,14 @@ describe('apiRequest', () => {
     );
   });
 
+  it('returns undefined without parsing JSON on 204 No Content', async () => {
+    const json = vi.fn().mockRejectedValue(new SyntaxError('Unexpected end of JSON input'));
+    mockFetch({ ok: true, status: 204, json });
+
+    await expect(apiRequest('/quests/q_1', { method: 'DELETE' })).resolves.toBeUndefined();
+    expect(json).not.toHaveBeenCalled();
+  });
+
   it('throws an ApiError keeping the original failure as cause when the server is unreachable', async () => {
     const networkError = new TypeError('Failed to fetch');
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(networkError));
