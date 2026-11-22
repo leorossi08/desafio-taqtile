@@ -2,6 +2,7 @@ import { Button } from '@atomic/atm.button';
 import { Col, Grid } from '@atomic/obj.grid';
 import { Modal } from '@atomic/obj.modal';
 import type { Quest } from '@domain/model/quest.model';
+import { style } from './quest-modal.component.style';
 
 interface DeleteQuestModalProps {
   quest: Quest | null;
@@ -17,6 +18,8 @@ export function DeleteQuestModal(props: DeleteQuestModalProps) {
     return null;
   }
 
+  const classes = style();
+
   const handleConfirm = async () => {
     if (props.quest) {
       await props.onConfirm(props.quest.id);
@@ -25,23 +28,21 @@ export function DeleteQuestModal(props: DeleteQuestModalProps) {
 
   return (
     <Modal opened={props.opened} onClose={props.onClose} title="Excluir missão" small>
-      <div className="flex flex-col gap-md">
-        <p className="font-primary text-neutral-strong text-base">
+      <div className={classes.deleteContent()}>
+        <p className={classes.deleteMessage()}>
           Tem certeza de que deseja excluir a missão{' '}
-          <strong className="font-semibold text-primary">"{props.quest.title}"</strong>?
+          <strong className={classes.deleteHighlight()}>"{props.quest.title}"</strong>?
         </p>
-        <p className="font-primary text-tinta-2 text-sm italic">
-          O pergaminho será arquivado e não aparecerá mais no quadro.
-        </p>
+        <p className={classes.deleteHint()}>O pergaminho será arquivado e não aparecerá mais no quadro.</p>
 
         {props.errorMessage && (
-          <p role="alert" className="text-feedback-danger text-sm">
+          <p role="alert" className={classes.formError()}>
             {props.errorMessage}
           </p>
         )}
 
-        <Grid className="mt-sm">
-          <Col sm={6} className="mb-xs sm:mb-0">
+        <Grid className={classes.deleteActions()}>
+          <Col sm={6} className={classes.deleteCancelCol()}>
             <Button
               type="button"
               variant="neutral"

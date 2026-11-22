@@ -16,10 +16,10 @@ export const field = tv({
       'dark:border-background-strong/40', // dark mode
     ],
     content: [
-      'text-neutral-strong disabled:text-neutral placeholder:text-neutral transition-all appearance-none bg-[#f5ecd6] px-sm h-[44px] w-full font-primary text-sm',
+      'text-neutral-strong disabled:text-neutral placeholder:text-neutral transition-all appearance-none bg-pergaminho-campo px-sm h-[44px] w-full font-primary text-sm',
       focusStyles,
       'disabled:bg-background',
-      'dark:bg-background dark:disabled:bg-fixed-transparent', // Dark mode
+      'dark:disabled:bg-fixed-transparent', // Dark mode
     ],
   },
   variants: {

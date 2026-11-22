@@ -1,19 +1,22 @@
-export const QuestCardSkeleton = () => (
-  <output
-    aria-label="Carregando missão"
-    className="border-background-strong block flex-col gap-sm rounded-[6px] border p-[16px] animate-pulse"
-    style={{ background: 'var(--color-neutral-xxsoft)' }}>
-    <div className="flex items-center justify-between">
-      <div className="h-5 w-3/4 rounded bg-neutral-soft/30" />
-      <div className="h-4 w-4 rounded bg-neutral-soft/30" />
-    </div>
-    <div className="space-y-2 my-xs">
-      <div className="h-3.5 w-full rounded bg-neutral-soft/20" />
-      <div className="h-3.5 w-2/3 rounded bg-neutral-soft/20" />
-    </div>
-    <div className="flex items-center justify-between pt-sm">
-      <div className="h-4 w-16 rounded bg-neutral-soft/30" />
-      <div className="h-4 w-24 rounded bg-neutral-soft/30" />
-    </div>
-  </output>
-);
+import { style } from './quest-card-skeleton.component.style';
+
+export const QuestCardSkeleton = () => {
+  const classes = style();
+
+  return (
+    <output aria-label="Carregando missão" className={classes.card()}>
+      <div className={classes.header()}>
+        <div className={classes.titleBar()} />
+        <div className={classes.iconBar()} />
+      </div>
+      <div className={classes.body()}>
+        <div className={classes.lineFull()} />
+        <div className={classes.lineShort()} />
+      </div>
+      <div className={classes.footer()}>
+        <div className={classes.xpBar()} />
+        <div className={classes.dateBar()} />
+      </div>
+    </output>
+  );
+};

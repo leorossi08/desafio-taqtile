@@ -128,7 +128,7 @@ describe('CreateQuestModal', () => {
     expect(screen.getByLabelText('Dificuldade')).toHaveValue('high');
   });
 
-  it('submits with dueDate when date is provided', async () => {
+  it('submits with dueDate when date is provided in dd/mm/yyyy format', async () => {
     const user = userEvent.setup();
     const onSubmit = vi.fn().mockResolvedValue(true);
     render(<CreateQuestModal opened onClose={vi.fn()} onSubmit={onSubmit} isLoading={false} />);
@@ -136,7 +136,8 @@ describe('CreateQuestModal', () => {
     await user.type(screen.getByLabelText('Título da missão'), 'Missão com prazo');
     await user.type(screen.getByLabelText('Descrição'), 'Concluir no prazo');
     const dateInput = screen.getByLabelText('Prazo');
-    await user.type(dateInput, '2026-12-31');
+    await user.type(dateInput, '31122026');
+    expect(dateInput).toHaveValue('31/12/2026');
     await user.click(screen.getByRole('button', { name: 'Publicar missão' }));
 
     expect(onSubmit).toHaveBeenCalledWith({
@@ -145,6 +146,21 @@ describe('CreateQuestModal', () => {
       difficulty: 'normal',
       dueDate: '2026-12-31T23:59:59.000Z',
     });
+  });
+
+  it('blocks submission and shows validation error for invalid dueDate', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn().mockResolvedValue(true);
+    render(<CreateQuestModal opened onClose={vi.fn()} onSubmit={onSubmit} isLoading={false} />);
+
+    await user.type(screen.getByLabelText('Título da missão'), 'Missão inválida');
+    await user.type(screen.getByLabelText('Descrição'), 'Data inexistente');
+    await user.type(screen.getByLabelText('Prazo'), '31/02/2026');
+    await user.click(screen.getByRole('button', { name: 'Publicar missão' }));
+
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(screen.getByLabelText('Prazo')).toHaveFocus();
+    expect(screen.getByText('Informe uma data válida no formato dd/mm/aaaa.')).toBeInTheDocument();
   });
 
   it('submits with tags when tags are provided', async () => {

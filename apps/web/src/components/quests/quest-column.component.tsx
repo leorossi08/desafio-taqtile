@@ -2,6 +2,7 @@ import type { Quest, QuestStatus } from '@domain/model/quest.model';
 import { type DragEvent, useState } from 'react';
 import { QuestCardSkeleton } from './quest-card-skeleton.component';
 import { QuestCard } from './quest-card.component';
+import { style } from './quest-column.component.style';
 
 const COLUMN_EMPTY_STATES: Record<QuestStatus, { icon: string; title: string; subtitle: string }> = {
   open: {
@@ -75,6 +76,8 @@ export const QuestColumn = ({
     }
   };
 
+  const classes = style({ dragOver: isDragOver });
+
   return (
     // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions
     <section
@@ -83,44 +86,27 @@ export const QuestColumn = ({
       onDrop={handleDrop}
       data-status={status}
       aria-label={title}
-      className={`border-background-strong flex flex-col rounded-[6px] border transition-all ${
-        isDragOver ? 'ring-2 ring-primary ring-offset-2' : ''
-      }`}
-      style={{ background: 'var(--pergaminho-coluna)' }}>
-      <div className="border-background-strong flex items-center justify-between gap-sm border-b px-[16px] pt-[14px] pb-[12px]">
+      className={classes.column()}>
+      <div className={classes.header()}>
         <div>
-          <h2 className="font-secondary text-neutral-strong m-0 text-[16px] font-bold tracking-[0.04em]">{title}</h2>
-          <span className="text-[14px] italic" style={{ color: 'var(--tinta-3)' }}>
-            {subtitle}
-          </span>
+          <h2 className={classes.title()}>{title}</h2>
+          <span className={classes.subtitle()}>{subtitle}</span>
         </div>
-        <span
-          className="font-secondary flex h-[28px] min-w-[28px] items-center justify-center rounded-full px-sm text-[13px] font-bold"
-          style={{
-            background: 'var(--contador-coluna-fundo, var(--color-neutral-strong))',
-            color: 'var(--color-primary-soft)',
-          }}>
-          {quests.length}
-        </span>
+        <span className={classes.countBadge()}>{quests.length}</span>
       </div>
 
-      <div className="flex flex-col gap-[12px] p-[12px]">
+      <div className={classes.body()}>
         {isLoading && quests.length === 0 && (
-          <div className="flex flex-col gap-[12px]">
+          <div className={classes.skeletonList()}>
             <QuestCardSkeleton />
             <QuestCardSkeleton />
           </div>
         )}
         {!isLoading && quests.length === 0 && (
-          <div
-            aria-label={`Coluna ${title} vazia`}
-            className="border-background-strong flex flex-col items-center justify-center rounded-[4px] border border-dashed p-[24px_16px] text-center"
-            style={{ background: 'var(--pergaminho-campo)' }}>
-            <span className="text-3xl mb-xs">{COLUMN_EMPTY_STATES[status].icon}</span>
-            <h3 className="font-secondary text-sm font-bold text-neutral-xstrong mb-[2px]">
-              {COLUMN_EMPTY_STATES[status].title}
-            </h3>
-            <p className="text-xs italic text-tinta-3 max-w-[200px]">{COLUMN_EMPTY_STATES[status].subtitle}</p>
+          <div aria-label={`Coluna ${title} vazia`} className={classes.emptyState()}>
+            <span className={classes.emptyIcon()}>{COLUMN_EMPTY_STATES[status].icon}</span>
+            <h3 className={classes.emptyTitle()}>{COLUMN_EMPTY_STATES[status].title}</h3>
+            <p className={classes.emptySubtitle()}>{COLUMN_EMPTY_STATES[status].subtitle}</p>
           </div>
         )}
         {quests.map(quest => (

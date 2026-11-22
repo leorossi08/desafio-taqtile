@@ -13,6 +13,7 @@ import { DeleteQuestModal } from './delete-quest-modal.component';
 import { EditQuestModal } from './edit-quest-modal.component';
 import { LevelUpModal } from './level-up-modal.component';
 import { QuestBoardHeader } from './quest-board-header.component';
+import { style } from './quest-board.page.style';
 import { QuestColumn } from './quest-column.component';
 import { QuestPlayerHud } from './quest-player-hud.component';
 import {
@@ -203,9 +204,11 @@ const QuestBoardPage = () => {
     return success;
   };
 
+  const classes = style();
+
   return (
-    <Grid className="max-w-[1100px] py-lg">
-      <Col sm={12} className="mb-lg">
+    <Grid className={classes.page()}>
+      <Col sm={12} className={classes.section()}>
         <QuestBoardHeader
           onCreateClick={() => setIsCreateModalOpen(true)}
           searchValue={searchTerm}
@@ -222,20 +225,15 @@ const QuestBoardPage = () => {
         />
       </Col>
 
-      <Col sm={12} className="mb-lg">
+      <Col sm={12} className={classes.section()}>
         <QuestPlayerHud quests={effectiveQuests} />
       </Col>
 
       {boardActionError && (
-        <Col sm={12} className="mb-md">
-          <div
-            role="alert"
-            className="bg-feedback-danger/10 border-feedback-danger text-feedback-danger flex items-center justify-between rounded-[4px] border p-sm text-sm">
+        <Col sm={12} className={classes.alertCol()}>
+          <div role="alert" className={classes.alertBanner()}>
             <span>{boardActionError}</span>
-            <button
-              type="button"
-              onClick={() => setBoardActionError(null)}
-              className="text-feedback-danger hover:underline ml-sm font-semibold cursor-pointer">
+            <button type="button" onClick={() => setBoardActionError(null)} className={classes.alertDismiss()}>
               Fechar
             </button>
           </div>
@@ -244,7 +242,7 @@ const QuestBoardPage = () => {
 
       {isInitialLoading && (
         <Col sm={12}>
-          <div className="grid grid-cols-3 items-start gap-[18px]">
+          <div className={classes.columnsGrid()}>
             {QUEST_STATUS_COLUMNS.map(column => (
               <QuestColumn
                 key={column.status}
@@ -261,9 +259,9 @@ const QuestBoardPage = () => {
       )}
 
       {!isLoading && error && (
-        <Col sm={12} className="text-center">
+        <Col sm={12} className={classes.errorState()}>
           <Body role="alert">{error.message}</Body>
-          <Button variant="secondary" onClick={refetch} className="mt-md">
+          <Button variant="secondary" onClick={refetch} className={classes.retryButton()}>
             Tentar de novo
           </Button>
         </Col>
@@ -271,7 +269,7 @@ const QuestBoardPage = () => {
 
       {!isInitialLoading && !error && (
         <Col sm={12}>
-          <div className="grid grid-cols-3 items-start gap-[18px]">
+          <div className={classes.columnsGrid()}>
             {columns.map(column => (
               <QuestColumn
                 key={column.status}
@@ -293,7 +291,7 @@ const QuestBoardPage = () => {
         </Col>
       )}
 
-      <div aria-live="polite" aria-atomic="true" className="sr-only">
+      <div aria-live="polite" aria-atomic="true" className={classes.liveRegion()}>
         {liveAnnouncement}
       </div>
 

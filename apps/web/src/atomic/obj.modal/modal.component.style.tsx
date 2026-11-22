@@ -9,7 +9,7 @@ export const style = tv({
     box: [
       'fixed top-[80px] left-[50%] translate-x-[-50%]  translate-y-[-50%]', // positioning
       'p-md w-[90%] m-w-[90%] m-h-[80%] overflow-auto overscroll-contain', // size
-      'bg-background rounded-lg opacity-0 dark:border dark:border-slate-700 dark:shadow-2xl', // styling
+      'bg-background rounded-lg opacity-0 dark:border dark:border-ficha-borda dark:shadow-2xl', // styling
       'transition-all', //animation
     ],
   },

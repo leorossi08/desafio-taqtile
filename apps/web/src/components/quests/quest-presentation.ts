@@ -93,3 +93,55 @@ export function sortQuestsByXp<T extends { xpReward: number }>(quests: T[], orde
   }
   return quests;
 }
+
+export function formatDateInputMask(raw: string): string {
+  const digits = raw.replace(/\D/g, '').slice(0, 8);
+  if (digits.length <= 2) {
+    return digits;
+  }
+  if (digits.length <= 4) {
+    return `${digits.slice(0, 2)}/${digits.slice(2)}`;
+  }
+  return `${digits.slice(0, 2)}/${digits.slice(2, 4)}/${digits.slice(4)}`;
+}
+
+export function isoToBrDate(iso?: string | null): string {
+  if (!iso) {
+    return '';
+  }
+  const match = iso.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!match) {
+    return '';
+  }
+  return `${match[3]}/${match[2]}/${match[1]}`;
+}
+
+export function brDateToIsoEndOfDay(brDate: string): string | null {
+  const match = brDate.trim().match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+  if (!match) {
+    return null;
+  }
+  const day = Number(match[1]);
+  const month = Number(match[2]);
+  const year = Number(match[3]);
+  if (year < 1900 || month < 1 || month > 12 || day < 1 || day > 31) {
+    return null;
+  }
+  const date = new Date(Date.UTC(year, month - 1, day, 23, 59, 59));
+  if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) {
+    return null;
+  }
+  return date.toISOString();
+}
+
+export function brDateToNativeDateValue(brDate: string): string {
+  const iso = brDateToIsoEndOfDay(brDate);
+  if (!iso) {
+    return '';
+  }
+  return iso.slice(0, 10);
+}
+
+export function nativeDateValueToBrDate(nativeValue: string): string {
+  return isoToBrDate(nativeValue);
+}

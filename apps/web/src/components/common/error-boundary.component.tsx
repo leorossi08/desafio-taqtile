@@ -1,6 +1,7 @@
 import { Button } from '@atomic/atm.button';
 import { Body, H1 } from '@atomic/atm.typography';
 import { Component, type ErrorInfo, type ReactNode } from 'react';
+import { style } from './error-boundary.component.style';
 
 export interface ErrorBoundaryProps {
   children: ReactNode;
@@ -38,13 +39,13 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
         return this.props.fallback;
       }
 
+      const classes = style();
+
       return (
-        <div
-          role="alert"
-          className="mx-auto my-xl max-w-[500px] rounded-[8px] border border-feedback-danger/30 bg-feedback-danger/10 p-lg text-center">
-          <span className="mb-md block text-4xl">⚠️</span>
-          <H1 className="font-secondary text-2xl font-bold text-feedback-danger mb-xs">Algo deu errado na Guilda</H1>
-          <Body className="text-sm text-tinta-2 mb-md">
+        <div role="alert" className={classes.container()}>
+          <span className={classes.icon()}>⚠️</span>
+          <H1 className={classes.title()}>Algo deu errado na Guilda</H1>
+          <Body className={classes.message()}>
             {this.state.error?.message || 'Ocorreu um erro inesperado ao processar a aventura.'}
           </Body>
           <Button variant="cta" onClick={this.handleReset}>

@@ -2,30 +2,62 @@ import { tv } from 'tailwind-variants';
 
 export const style = tv({
   slots: {
-    card: 'border-neutral-soft bg-neutral-xxsoft flex flex-col gap-[10px] rounded-md border p-[14px] shadow-[0_1px_0_var(--color-background-strong),0_3px_8px_rgba(60,40,20,0.12)]',
+    card: [
+      'flex flex-col gap-[10px] p-[14px]', // layout & spacing
+      'border-neutral-soft bg-neutral-xxsoft rounded-md border shadow-[0_1px_0_var(--color-background-strong),0_3px_8px_rgba(60,40,20,0.12)]', // UI
+      'cursor-grab active:cursor-grabbing', // interaction
+    ],
+    header: 'flex items-start justify-between gap-xs',
     title: 'font-primary text-neutral-strong m-0 text-lg leading-[1.2] font-semibold',
+    actions: 'flex items-center gap-xs',
+    actionButton: [
+      'p-1', // spacing
+      'text-neutral dark:text-tinta-2 cursor-pointer rounded transition-colors', // UI
+      'hover:text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary', // states
+    ],
+    deleteButton: [
+      'p-1', // spacing
+      'text-neutral dark:text-tinta-2 cursor-pointer rounded transition-colors', // UI
+      'hover:text-feedback-danger focus:outline-none focus-visible:ring-2 focus-visible:ring-feedback-danger', // states
+    ],
+    actionIcon: 'h-4 w-4',
     description: 'font-primary text-tinta-2 m-0 text-[15px] italic',
     tags: 'flex flex-wrap gap-[6px]',
     difficulty: 'border-background-strong bg-neutral-xsoft text-tinta-2 rounded-full border px-[10px] py-[2px] text-sm',
+    overdueBadge: [
+      'flex items-center gap-1 px-sm py-[1px]', // layout & spacing
+      'border-feedback-danger bg-feedback-danger/10 text-feedback-danger rounded-full border text-xs font-bold', // UI
+    ],
+    tagBadge: [
+      'px-sm py-[1px]', // spacing
+      'border-background-strong bg-neutral-xsoft text-tinta-2 rounded-full border text-xs font-semibold', // UI
+    ],
     footer: 'border-neutral-soft flex items-center justify-between gap-sm border-t border-dashed pt-sm',
+    dates: 'flex flex-col items-end gap-[2px]',
     meta: 'text-tinta-2 flex items-center gap-xs text-[15px]',
     xpIcon: 'text-ouro-escuro text-sm',
-    advanceButton:
-      'font-secondary border-neutral-strong dark:border-slate-700 h-[40px] rounded-md border text-[13px] font-semibold tracking-[0.06em] hover:brightness-110 cursor-pointer transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2',
-    completed: 'text-feedback-success-medium flex items-center gap-[6px] text-[15px] italic font-medium',
+    advanceButton: [
+      'h-[40px]', // size
+      'font-secondary border-neutral-strong dark:border-ficha-borda cursor-pointer rounded-md border text-[13px] font-semibold tracking-[0.06em] transition-all', // UI
+      'hover:brightness-110 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2', // states
+    ],
+    completed: 'text-feedback-success-medium flex items-center gap-[6px] text-[15px] font-medium italic',
     completedIcon: 'text-sm',
   },
   variants: {
     columnStatus: {
       open: {
-        advanceButton:
-          'bg-neutral-strong text-ficha-nome dark:bg-[rgb(63_90_126)] dark:text-fixed-white dark:border-[rgb(63_90_126)] dark:hover:bg-[rgb(75_105_145)]',
+        advanceButton: 'bg-ficha-fundo text-ficha-nome border-ficha-fundo',
       },
       in_progress: {
-        advanceButton:
-          'bg-primary-medium text-neutral-strong dark:bg-primary-medium dark:text-fixed-black dark:border-primary-strong',
+        advanceButton: 'bg-primary-medium text-neutral-strong dark:text-fixed-black dark:border-primary-strong',
       },
       resolved: {},
+    },
+    overdue: {
+      true: {
+        card: 'border-feedback-danger/60 ring-1 ring-feedback-danger/30',
+      },
     },
   },
 });

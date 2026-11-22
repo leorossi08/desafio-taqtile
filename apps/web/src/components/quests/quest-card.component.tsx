@@ -35,8 +35,8 @@ export function QuestCard(props: QuestCardProps) {
     draggable = true,
   } = props;
   const advanceLabel = ADVANCE_LABEL[columnStatus];
-  const classes = style({ columnStatus });
   const isOverdue = isQuestOverdue(quest);
+  const classes = style({ columnStatus, overdue: isOverdue });
 
   return (
     // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions
@@ -46,55 +46,53 @@ export function QuestCard(props: QuestCardProps) {
         e.dataTransfer.setData('text/plain', quest.id);
         e.dataTransfer.effectAllowed = 'move';
       }}
-      className={`${classes.card()} ${
-        isOverdue ? 'border-feedback-danger/60 ring-1 ring-feedback-danger/30' : ''
-      } cursor-grab active:cursor-grabbing`}>
-      <div className="flex items-start justify-between gap-xs">
+      className={classes.card()}>
+      <div className={classes.header()}>
         <h3 className={classes.title()}>{quest.title}</h3>
-        <div className="flex items-center gap-xs">
+        <div className={classes.actions()}>
           {onMoveBackward && (
             <button
               type="button"
               onClick={() => onMoveBackward(quest)}
-              className="text-neutral dark:text-slate-300 hover:text-primary dark:hover:text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded transition-colors cursor-pointer p-1"
+              className={classes.actionButton()}
               aria-label={`Mover missão ${quest.title} para coluna anterior`}>
-              <RiArrowLeftLine className="w-4 h-4" />
+              <RiArrowLeftLine className={classes.actionIcon()} />
             </button>
           )}
           {onMoveForward && (
             <button
               type="button"
               onClick={() => onMoveForward(quest)}
-              className="text-neutral dark:text-slate-300 hover:text-primary dark:hover:text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded transition-colors cursor-pointer p-1"
+              className={classes.actionButton()}
               aria-label={`Mover missão ${quest.title} para próxima coluna`}>
-              <RiArrowRightLine className="w-4 h-4" />
+              <RiArrowRightLine className={classes.actionIcon()} />
             </button>
           )}
           {onDuplicate && (
             <button
               type="button"
               onClick={() => onDuplicate(quest)}
-              className="text-neutral dark:text-slate-300 hover:text-primary dark:hover:text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded transition-colors cursor-pointer p-1"
+              className={classes.actionButton()}
               aria-label={`Duplicar missão ${quest.title}`}>
-              <RiFileCopyLine className="w-4 h-4" />
+              <RiFileCopyLine className={classes.actionIcon()} />
             </button>
           )}
           {onEdit && (
             <button
               type="button"
               onClick={() => onEdit(quest)}
-              className="text-neutral dark:text-slate-300 hover:text-primary dark:hover:text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded transition-colors cursor-pointer p-1"
+              className={classes.actionButton()}
               aria-label={`Editar missão ${quest.title}`}>
-              <RiEditLine className="w-4 h-4" />
+              <RiEditLine className={classes.actionIcon()} />
             </button>
           )}
           {onDelete && (
             <button
               type="button"
               onClick={() => onDelete(quest)}
-              className="text-neutral dark:text-slate-300 hover:text-feedback-danger dark:hover:text-feedback-danger focus:outline-none focus-visible:ring-2 focus-visible:ring-feedback-danger rounded transition-colors cursor-pointer p-1"
+              className={classes.deleteButton()}
               aria-label={`Excluir missão ${quest.title}`}>
-              <RiDeleteBinLine className="w-4 h-4" />
+              <RiDeleteBinLine className={classes.actionIcon()} />
             </button>
           )}
         </div>
@@ -102,17 +100,11 @@ export function QuestCard(props: QuestCardProps) {
       <p className={classes.description()}>{quest.description}</p>
       <div className={classes.tags()}>
         <span className={classes.difficulty()}>{QUEST_DIFFICULTY_LABEL[quest.difficulty]}</span>
-        {isOverdue && (
-          <span className="rounded-full bg-feedback-danger/10 border border-feedback-danger text-feedback-danger px-[8px] py-[1px] text-xs font-bold flex items-center gap-1">
-            ⚠️ Atrasada
-          </span>
-        )}
+        {isOverdue && <span className={classes.overdueBadge()}>⚠️ Atrasada</span>}
         {quest.tags &&
           quest.tags.length > 0 &&
           quest.tags.map(tag => (
-            <span
-              key={tag}
-              className="rounded-full bg-neutral-xsoft border border-background-strong text-tinta-2 px-[8px] py-[1px] text-xs font-semibold">
+            <span key={tag} className={classes.tagBadge()}>
               #{tag}
             </span>
           ))}
@@ -122,7 +114,7 @@ export function QuestCard(props: QuestCardProps) {
           <FaIcon.StarFull className={classes.xpIcon()} />
           {quest.xpReward} XP
         </span>
-        <div className="flex flex-col items-end gap-[2px]">
+        <div className={classes.dates()}>
           {quest.dueDate && <span className={classes.meta()}>{formatQuestDueDate(quest.dueDate)}</span>}
           <span className={classes.meta()}>{formatQuestAge(quest.createdAt)}</span>
         </div>

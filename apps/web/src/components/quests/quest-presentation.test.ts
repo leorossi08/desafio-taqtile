@@ -1,11 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import {
   QUEST_DIFFICULTY_LABEL,
+  brDateToIsoEndOfDay,
+  brDateToNativeDateValue,
   calculatePlayerProgress,
+  formatDateInputMask,
   formatQuestAge,
   formatQuestDueDate,
   getLevelTitle,
   isQuestOverdue,
+  isoToBrDate,
+  nativeDateValueToBrDate,
   sortQuestsByXp,
 } from './quest-presentation';
 
@@ -122,6 +127,41 @@ describe('quest-presentation', () => {
   describe('formatQuestDueDate', () => {
     it('formats UTC ISO date string to pt-BR date format', () => {
       expect(formatQuestDueDate('2026-12-25T00:00:00.000Z')).toBe('Prazo: 25/12/2026');
+    });
+  });
+
+  describe('Brazilian dd/mm/yyyy date input helpers', () => {
+    it('masks numeric input progressively as dd/mm/yyyy', () => {
+      expect(formatDateInputMask('3')).toBe('3');
+      expect(formatDateInputMask('31')).toBe('31');
+      expect(formatDateInputMask('311')).toBe('31/1');
+      expect(formatDateInputMask('3112')).toBe('31/12');
+      expect(formatDateInputMask('31122026')).toBe('31/12/2026');
+      expect(formatDateInputMask('31/12/202699')).toBe('31/12/2026');
+      expect(formatDateInputMask('31-12-2026abc')).toBe('31/12/2026');
+    });
+
+    it('converts ISO strings and native date values to dd/mm/yyyy', () => {
+      expect(isoToBrDate('2026-12-31T23:59:59.000Z')).toBe('31/12/2026');
+      expect(isoToBrDate(null)).toBe('');
+      expect(isoToBrDate(undefined)).toBe('');
+      expect(nativeDateValueToBrDate('2026-11-20')).toBe('20/11/2026');
+      expect(nativeDateValueToBrDate('')).toBe('');
+    });
+
+    it('validates and converts dd/mm/yyyy to end-of-day UTC ISO string', () => {
+      expect(brDateToIsoEndOfDay('31/12/2026')).toBe('2026-12-31T23:59:59.000Z');
+      expect(brDateToIsoEndOfDay('29/02/2028')).toBe('2028-02-29T23:59:59.000Z');
+      expect(brDateToIsoEndOfDay('31/02/2026')).toBeNull();
+      expect(brDateToIsoEndOfDay('29/02/2026')).toBeNull();
+      expect(brDateToIsoEndOfDay('12/05')).toBeNull();
+      expect(brDateToIsoEndOfDay('31/12/1899')).toBeNull();
+    });
+
+    it('converts valid dd/mm/yyyy to native YYYY-MM-DD and rejects invalid dates', () => {
+      expect(brDateToNativeDateValue('31/12/2026')).toBe('2026-12-31');
+      expect(brDateToNativeDateValue('31/02/2026')).toBe('');
+      expect(brDateToNativeDateValue('12/05')).toBe('');
     });
   });
 });

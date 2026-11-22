@@ -3,6 +3,7 @@
   --color-primary-soft: var(--color-primary-soft);
   --color-primary: var(--color-primary-medium);
   --color-primary-medium: var(--color-primary-medium);
+  --color-primary-strong: var(--color-primary-strong);
   --color-primary-string: var(--color-primary-strong);
 
   /* Secondary Colors */
@@ -64,6 +65,18 @@
 
   /* "Quadro de Missões" reference shades (defined in _constants.css) */
   --color-tinta-2: var(--tinta-2);
+  --color-tinta-3: var(--tinta-3);
   --color-ouro-escuro: var(--ouro-escuro);
+  --color-pergaminho-coluna: var(--pergaminho-coluna);
+  --color-pergaminho-campo: var(--pergaminho-campo);
+  --color-contador-coluna-fundo: var(--contador-coluna-fundo);
+  --color-ficha-fundo: var(--ficha-fundo);
+  --color-ficha-texto: var(--ficha-texto);
+  --color-ficha-apoio: var(--ficha-apoio);
+  --color-ficha-borda: var(--ficha-borda);
   --color-ficha-nome: var(--ficha-nome);
+  --color-ficha-rotulo: var(--ficha-rotulo);
+  --color-ficha-xp-rotulo: var(--ficha-xp-rotulo);
+  --color-ficha-xp-trilho: var(--ficha-xp-trilho);
+  --color-avatar-texto: var(--avatar-texto);
 }
