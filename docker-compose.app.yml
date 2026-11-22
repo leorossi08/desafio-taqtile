@@ -1,0 +1,54 @@
+name: desafio-taqtile-review
+
+services:
+  postgres:
+    image: postgres:14.5-alpine
+    restart: unless-stopped
+    ports:
+      - '${POSTGRES_PORT:-5444}:5432'
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: quest_board_dev
+    volumes:
+      - quest_board_app_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres -d quest_board_dev -h 127.0.0.1']
+      interval: 2s
+      timeout: 3s
+      retries: 20
+      start_period: 2s
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - '${API_PORT:-3000}:3000'
+    environment:
+      TZ: UTC
+      PORT: 3000
+      DATABASE_URL: postgres://postgres:postgres@postgres:5432/quest_board_dev
+      LOGGER_LEVEL: info
+      OPEN_API_SCHEMA_VISIBLE: 'true'
+      ERROR_DETAILS_VISIBLE: 'true'
+      CORS_ORIGINS: http://localhost:${WEB_PORT:-4000}
+
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile.web
+      args:
+        VITE_API_URL: http://localhost:${API_PORT:-3000}
+    restart: unless-stopped
+    depends_on:
+      - api
+    ports:
+      - '${WEB_PORT:-4000}:4000'
+
+volumes:
+  quest_board_app_pgdata:
