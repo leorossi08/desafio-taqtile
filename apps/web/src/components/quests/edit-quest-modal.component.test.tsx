@@ -53,13 +53,14 @@ describe('EditQuestModal', () => {
     });
   });
 
-  it('submits updated dueDate', async () => {
+  it('submits updated dueDate in dd/mm/yyyy format', async () => {
     const user = userEvent.setup();
     const onSubmit = vi.fn().mockResolvedValue(true);
     render(<EditQuestModal quest={QUEST} opened onClose={vi.fn()} onSubmit={onSubmit} isLoading={false} />);
 
     const dateInput = screen.getByLabelText('Prazo');
-    await user.type(dateInput, '2026-11-20');
+    await user.type(dateInput, '20112026');
+    expect(dateInput).toHaveValue('20/11/2026');
     await user.click(screen.getByRole('button', { name: 'Salvar alterações' }));
 
     expect(onSubmit).toHaveBeenCalledWith('q_1', {
@@ -69,6 +70,19 @@ describe('EditQuestModal', () => {
       tags: [],
       dueDate: '2026-11-20T23:59:59.000Z',
     });
+  });
+
+  it('blocks submission and shows validation error for invalid dueDate', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn().mockResolvedValue(true);
+    render(<EditQuestModal quest={QUEST} opened onClose={vi.fn()} onSubmit={onSubmit} isLoading={false} />);
+
+    await user.type(screen.getByLabelText('Prazo'), '31/02/2026');
+    await user.click(screen.getByRole('button', { name: 'Salvar alterações' }));
+
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(screen.getByLabelText('Prazo')).toHaveFocus();
+    expect(screen.getByText('Informe uma data válida no formato dd/mm/aaaa.')).toBeInTheDocument();
   });
 
   it('submits updated tags', async () => {
