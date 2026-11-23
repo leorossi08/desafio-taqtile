@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import Field, field_validator, model_validator
 
@@ -41,6 +41,8 @@ class QuestResponse(CamelModel):
     tags: list[str] = Field(default_factory=list)
     due_date: datetime | None = None
     created_at: datetime
+    steps_count: int = 0
+    completed_steps_count: int = 0
 
 
 class CreateQuestRequest(CamelModel):
@@ -102,3 +104,52 @@ class PlayerProgressResponse(CamelModel):
     progress_percent: int
     counts_by_status: CountsByStatus
     overdue_count: int
+
+
+class QuestStepResponse(CamelModel):
+    id: str
+    title: str
+    done: bool
+    position: int
+    created_at: datetime
+
+
+class QuestDetailResponse(QuestResponse):
+    steps: list[QuestStepResponse] = Field(default_factory=list)
+
+
+class CreateStepRequest(CamelModel):
+    title: str = Field(min_length=1, max_length=200)
+
+    @field_validator("title", mode="before")
+    @classmethod
+    def strip_title(cls, value: object) -> object:
+        return value.strip() if isinstance(value, str) else value
+
+
+class UpdateStepRequest(CamelModel):
+    title: str | None = Field(default=None, min_length=1, max_length=200)
+    done: bool | None = None
+    auto_complete_quest: bool = False
+
+    @field_validator("title", mode="before")
+    @classmethod
+    def strip_title(cls, value: object) -> object:
+        return value.strip() if isinstance(value, str) else value
+
+    @model_validator(mode="after")
+    def validate_at_least_one_field(self) -> UpdateStepRequest:
+        if "title" not in self.model_fields_set and "done" not in self.model_fields_set:
+            raise ValueError("Informe title ou done.")
+        for name in ("title", "done"):
+            if name in self.model_fields_set and getattr(self, name) is None:
+                raise ValueError(f"{name} não pode ser nulo.")
+        return self
+
+
+class QuestEventResponse(CamelModel):
+    id: str
+    quest_id: str
+    type: str
+    payload: dict[str, Any] = Field(default_factory=dict)
+    created_at: datetime

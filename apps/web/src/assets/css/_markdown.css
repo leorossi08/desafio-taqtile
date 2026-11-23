@@ -1,0 +1,62 @@
+/* SafeMarkdown output */
+.qb-md {
+  color: var(--tinta-2);
+  font-size: 15px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.qb-md > * + * {
+  margin-top: 8px;
+}
+
+.qb-md h3,
+.qb-md h4,
+.qb-md h5 {
+  margin: 0;
+  color: var(--color-neutral-strong);
+  font-weight: 700;
+}
+
+.qb-md h3 {
+  font-size: 18px;
+}
+
+.qb-md h4 {
+  font-size: 16px;
+}
+
+.qb-md p {
+  margin: 0;
+}
+
+.qb-md ul,
+.qb-md ol {
+  margin: 0;
+  padding-left: 22px;
+}
+
+.qb-md ul {
+  list-style: disc;
+}
+
+.qb-md ol {
+  list-style: decimal;
+}
+
+.qb-md code {
+  padding: 1px 5px;
+  background: var(--color-neutral-xsoft);
+  border-radius: 4px;
+  font-family: ui-monospace, monospace;
+  font-size: 0.9em;
+}
+
+.qb-md a {
+  color: var(--color-cta);
+  text-decoration: underline;
+}
+
+.dark .qb-md a {
+  color: var(--color-primary-soft);
+}

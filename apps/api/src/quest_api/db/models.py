@@ -1,8 +1,21 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime
+from typing import Any
 
-from sqlalchemy import DateTime, ForeignKey, Identity, Index, Integer, PrimaryKeyConstraint, String, Text, text
+from sqlalchemy import (
+    Boolean,
+    DateTime,
+    ForeignKey,
+    Identity,
+    Index,
+    Integer,
+    PrimaryKeyConstraint,
+    String,
+    Text,
+    text,
+)
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from quest_api.db.base import Base
@@ -90,3 +103,43 @@ class QuestTag(Base):
 
     quest: Mapped[Quest] = relationship(back_populates="quest_tags")
     tag: Mapped[Tag] = relationship(back_populates="quest_tags")
+
+
+class QuestStep(Base):
+    __tablename__ = "quest_steps"
+    __table_args__ = (Index("idx_quest_steps_quest_position", "quest_id", "position"),)
+
+    external_id: Mapped[str] = mapped_column(Text, nullable=False, unique=True)
+    id: Mapped[int] = mapped_column(Integer, Identity(always=True), primary_key=True)
+    quest_id: Mapped[str] = mapped_column(
+        Text,
+        ForeignKey("quest.external_id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    title: Mapped[str] = mapped_column(String(200), nullable=False)
+    done: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default=text("false"))
+    position: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default=text("0"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
+
+
+class QuestEvent(Base):
+    __tablename__ = "quest_events"
+    __table_args__ = (Index("idx_quest_events_quest_created", "quest_id", text("created_at DESC")),)
+
+    external_id: Mapped[str] = mapped_column(Text, nullable=False, unique=True)
+    id: Mapped[int] = mapped_column(Integer, Identity(always=True), primary_key=True)
+    quest_id: Mapped[str] = mapped_column(
+        Text,
+        ForeignKey("quest.external_id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    player_id: Mapped[str] = mapped_column(
+        Text,
+        ForeignKey("players.external_id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    type: Mapped[str] = mapped_column(String(50), nullable=False)
+    payload: Mapped[dict[str, Any]] = mapped_column(
+        JSONB, nullable=False, default=dict, server_default=text("'{}'::jsonb")
+    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)

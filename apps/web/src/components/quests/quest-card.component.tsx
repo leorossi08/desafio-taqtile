@@ -19,6 +19,7 @@ interface QuestCardProps {
   onDuplicate?: (quest: Quest) => void;
   onMoveBackward?: (quest: Quest) => void;
   onMoveForward?: (quest: Quest) => void;
+  onOpen?: (quest: Quest) => void;
   draggable?: boolean;
 }
 
@@ -32,6 +33,7 @@ export function QuestCard(props: QuestCardProps) {
     onDuplicate,
     onMoveBackward,
     onMoveForward,
+    onOpen,
     draggable = true,
   } = props;
   const advanceLabel = ADVANCE_LABEL[columnStatus];
@@ -48,7 +50,19 @@ export function QuestCard(props: QuestCardProps) {
       }}
       className={classes.card()}>
       <div className={classes.header()}>
-        <h3 className={classes.title()}>{quest.title}</h3>
+        <h3 className={classes.title()}>
+          {onOpen ? (
+            <button
+              type="button"
+              className="qb-card-title-button"
+              aria-label={`Abrir detalhes da missão ${quest.title}`}
+              onClick={() => onOpen(quest)}>
+              {quest.title}
+            </button>
+          ) : (
+            quest.title
+          )}
+        </h3>
         <div className={classes.actions()}>
           {onMoveBackward && (
             <button
@@ -98,6 +112,19 @@ export function QuestCard(props: QuestCardProps) {
         </div>
       </div>
       <p className={classes.description()}>{quest.description}</p>
+      {(quest.stepsCount ?? 0) > 0 && (
+        <div className="qb-mini-progress">
+          <span>
+            {quest.completedStepsCount ?? 0}/{quest.stepsCount} etapas
+          </span>
+          <progress
+            className="qb-progress"
+            value={quest.completedStepsCount ?? 0}
+            max={quest.stepsCount}
+            aria-label={`Progresso das etapas de ${quest.title}`}
+          />
+        </div>
+      )}
       <div className={classes.tags()}>
         <span className={classes.difficulty()}>{QUEST_DIFFICULTY_LABEL[quest.difficulty]}</span>
         {isOverdue && <span className={classes.overdueBadge()}>⚠️ Atrasada</span>}

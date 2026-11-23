@@ -12,14 +12,19 @@ from quest_api.schemas.common import PaginatedResponse
 from quest_api.schemas.quests import (
     QUEST_DIFFICULTIES,
     CreateQuestRequest,
+    CreateStepRequest,
     DueFilter,
+    QuestDetailResponse,
     QuestDifficulty,
+    QuestEventResponse,
     QuestResponse,
     QuestSortBy,
     QuestStatus,
     UpdateQuestRequest,
+    UpdateStepRequest,
 )
 from quest_api.security import get_current_player
+from quest_api.services.event_service import list_quest_events
 from quest_api.services.quest_service import (
     create_quest,
     delete_quest,
@@ -29,10 +34,12 @@ from quest_api.services.quest_service import (
     restore_quest,
     update_quest,
 )
+from quest_api.services.step_service import add_step, delete_step, update_step
 
 router = APIRouter(prefix="/quests", tags=["Quests"])
 
 QuestIdPath = Annotated[str, Path(pattern=r"^q_.*")]
+StepIdPath = Annotated[str, Path(pattern=r"^qs_.*")]
 
 
 def _parse_difficulties(raw: str | None) -> list[QuestDifficulty] | None:
@@ -89,12 +96,12 @@ async def list_trash_route(
     return await list_quests(db, player_id=player.external_id, limit=limit, offset=offset, trashed=True)
 
 
-@router.get("/{quest_id}", response_model=QuestResponse, response_model_by_alias=True)
+@router.get("/{quest_id}", response_model=QuestDetailResponse, response_model_by_alias=True)
 async def get_quest_route(
     quest_id: QuestIdPath,
     player: Player = Depends(get_current_player),
     db: AsyncSession = Depends(get_db),
-) -> QuestResponse:
+) -> QuestDetailResponse:
     return await get_quest(db, player_id=player.external_id, quest_id=quest_id)
 
 
@@ -148,4 +155,52 @@ async def permanently_delete_quest_route(
     db: AsyncSession = Depends(get_db),
 ) -> Response:
     await permanently_delete_quest(db, player_id=player.external_id, quest_id=quest_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.get("/{quest_id}/events", response_model=PaginatedResponse[QuestEventResponse], response_model_by_alias=True)
+async def list_events_route(
+    quest_id: QuestIdPath,
+    player: Player = Depends(get_current_player),
+    db: AsyncSession = Depends(get_db),
+    limit: Annotated[int, Query(ge=1, le=200)] = 100,
+    offset: Annotated[int, Query(ge=0)] = 0,
+) -> PaginatedResponse[QuestEventResponse]:
+    return await list_quest_events(db, player_id=player.external_id, quest_id=quest_id, limit=limit, offset=offset)
+
+
+@router.post(
+    "/{quest_id}/steps",
+    status_code=status.HTTP_201_CREATED,
+    response_model=QuestDetailResponse,
+    response_model_by_alias=True,
+)
+async def add_step_route(
+    quest_id: QuestIdPath,
+    body: CreateStepRequest,
+    player: Player = Depends(get_current_player),
+    db: AsyncSession = Depends(get_db),
+) -> QuestDetailResponse:
+    return await add_step(db, player_id=player.external_id, quest_id=quest_id, payload=body)
+
+
+@router.patch("/{quest_id}/steps/{step_id}", response_model=QuestDetailResponse, response_model_by_alias=True)
+async def update_step_route(
+    quest_id: QuestIdPath,
+    step_id: StepIdPath,
+    body: UpdateStepRequest,
+    player: Player = Depends(get_current_player),
+    db: AsyncSession = Depends(get_db),
+) -> QuestDetailResponse:
+    return await update_step(db, player_id=player.external_id, quest_id=quest_id, step_id=step_id, payload=body)
+
+
+@router.delete("/{quest_id}/steps/{step_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_step_route(
+    quest_id: QuestIdPath,
+    step_id: StepIdPath,
+    player: Player = Depends(get_current_player),
+    db: AsyncSession = Depends(get_db),
+) -> Response:
+    await delete_step(db, player_id=player.external_id, quest_id=quest_id, step_id=step_id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)

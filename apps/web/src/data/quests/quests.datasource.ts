@@ -4,13 +4,21 @@ import type {
   Paginated,
   PlayerProgress,
   Quest,
+  QuestDetail,
   QuestDifficulty,
+  QuestEvent,
   QuestInput,
   QuestSortBy,
   QuestStatus,
   UpdateQuestInput,
 } from '@domain/model/quest.model';
-import { paginatedQuestSchema, playerProgressSchema, questSchema } from './quest.schema';
+import {
+  paginatedQuestEventSchema,
+  paginatedQuestSchema,
+  playerProgressSchema,
+  questDetailSchema,
+  questSchema,
+} from './quest.schema';
 
 interface ListQuestsParams {
   status?: QuestStatus;
@@ -113,4 +121,38 @@ export async function permanentlyDeleteQuest(id: string): Promise<void> {
 export async function getPlayerProgress(signal?: AbortSignal): Promise<PlayerProgress> {
   const response = await apiRequest<unknown>('/player/progress', { signal });
   return playerProgressSchema.parse(response);
+}
+
+export async function getQuest(id: string, signal?: AbortSignal): Promise<QuestDetail> {
+  const response = await apiRequest<unknown>(`/quests/${id}`, { signal });
+  return questDetailSchema.parse(response);
+}
+
+export async function addQuestStep(questId: string, title: string): Promise<QuestDetail> {
+  const response = await apiRequest<unknown>(`/quests/${questId}/steps`, {
+    method: 'POST',
+    body: JSON.stringify({ title }),
+  });
+  return questDetailSchema.parse(response);
+}
+
+export async function updateQuestStep(
+  questId: string,
+  stepId: string,
+  input: { title?: string; done?: boolean; autoCompleteQuest?: boolean },
+): Promise<QuestDetail> {
+  const response = await apiRequest<unknown>(`/quests/${questId}/steps/${stepId}`, {
+    method: 'PATCH',
+    body: JSON.stringify(input),
+  });
+  return questDetailSchema.parse(response);
+}
+
+export async function deleteQuestStep(questId: string, stepId: string): Promise<void> {
+  await apiRequest<void>(`/quests/${questId}/steps/${stepId}`, { method: 'DELETE' });
+}
+
+export async function listQuestEvents(questId: string, signal?: AbortSignal): Promise<QuestEvent[]> {
+  const response = await apiRequest<unknown>(`/quests/${questId}/events?limit=200`, { signal });
+  return paginatedQuestEventSchema.parse(response).nodes;
 }

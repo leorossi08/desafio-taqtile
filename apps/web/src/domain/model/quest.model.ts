@@ -11,6 +11,28 @@ export interface Quest {
   tags?: string[];
   dueDate?: string | null;
   createdAt: string;
+  stepsCount?: number;
+  completedStepsCount?: number;
+}
+
+export interface QuestStep {
+  id: string;
+  title: string;
+  done: boolean;
+  position: number;
+  createdAt: string;
+}
+
+export interface QuestDetail extends Quest {
+  steps: QuestStep[];
+}
+
+export interface QuestEvent {
+  id: string;
+  questId: string;
+  type: string;
+  payload: Record<string, unknown>;
+  createdAt: string;
 }
 
 export interface QuestInput {

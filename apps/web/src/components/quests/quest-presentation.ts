@@ -156,3 +156,53 @@ export function brDateToNativeDateValue(brDate: string): string {
 export function nativeDateValueToBrDate(nativeValue: string): string {
   return isoToBrDate(nativeValue);
 }
+
+const STATUS_LABEL: Record<string, string> = {
+  open: 'Pergaminhos Novos',
+  in_progress: 'Em Jornada',
+  resolved: 'Lendas Concluídas',
+};
+
+const UPDATED_FIELD_LABEL: Record<string, string> = {
+  title: 'título',
+  description: 'descrição',
+  difficulty: 'dificuldade',
+  dueDate: 'prazo',
+  tags: 'tags',
+};
+
+/** Human readable (pt-BR) description of a quest timeline event. */
+export function describeQuestEvent(event: { type: string; payload: Record<string, unknown> }): string {
+  const stepTitle = typeof event.payload.title === 'string' ? `"${event.payload.title}"` : '';
+  switch (event.type) {
+    case 'created':
+      return 'Missão afixada no quadro.';
+    case 'updated': {
+      const fields = Array.isArray(event.payload.fields) ? (event.payload.fields as string[]) : [];
+      const labels = fields.map(field => UPDATED_FIELD_LABEL[field] ?? field);
+      return labels.length > 0 ? `Missão editada (${labels.join(', ')}).` : 'Missão editada.';
+    }
+    case 'status_changed': {
+      const from = STATUS_LABEL[String(event.payload.from)] ?? String(event.payload.from);
+      const to = STATUS_LABEL[String(event.payload.to)] ?? String(event.payload.to);
+      const auto = event.payload.auto ? ' (todas as etapas concluídas)' : '';
+      return `Movida de ${from} para ${to}${auto}.`;
+    }
+    case 'deleted':
+      return 'Enviada ao cemitério.';
+    case 'restored':
+      return 'Ressuscitada do cemitério.';
+    case 'step_added':
+      return `Etapa ${stepTitle} adicionada.`;
+    case 'step_completed':
+      return `Etapa ${stepTitle} concluída.`;
+    case 'step_reopened':
+      return `Etapa ${stepTitle} reaberta.`;
+    case 'step_removed':
+      return `Etapa ${stepTitle} removida.`;
+    case 'pomodoro_completed':
+      return 'Ciclo de foco concluído.';
+    default:
+      return event.type;
+  }
+}

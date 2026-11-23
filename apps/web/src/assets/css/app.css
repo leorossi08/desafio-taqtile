@@ -17,5 +17,7 @@
 @import "./_drawer.css" layer(components);
 @import "./_trash.css" layer(components);
 @import "./_board-controls.css" layer(components);
+@import "./_markdown.css" layer(components);
+@import "./_quest-detail.css" layer(components);
 
 @custom-variant dark (&:where(.dark, .dark *));

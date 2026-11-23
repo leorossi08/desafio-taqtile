@@ -61,6 +61,7 @@ class AuthErrors:
 
 class QuestErrors:
     NOT_FOUND = ("QST_01", "Missão não encontrada.")
+    STEP_NOT_FOUND = ("QST_02", "Etapa não encontrada.")
 
 
 def error_payload(

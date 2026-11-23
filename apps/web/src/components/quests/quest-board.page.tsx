@@ -15,6 +15,7 @@ import type {
   UpdateQuestInput,
 } from '@domain/model/quest.model';
 import { usePlayerProgress } from '@domain/player/use-player-progress.use-case';
+import { copyStepsToQuest, loadStepTitles } from '@domain/quests/duplicate-quest-steps';
 import { useCreateQuest } from '@domain/quests/use-create-quest.use-case';
 import { useDeleteQuest } from '@domain/quests/use-delete-quest.use-case';
 import { useQuestBoardColumns } from '@domain/quests/use-quest-board-columns.use-case';
@@ -28,6 +29,7 @@ import { LevelUpModal } from './level-up-modal.component';
 import { QuestBoardHeader } from './quest-board-header.component';
 import { style } from './quest-board.page.style';
 import { QuestColumn } from './quest-column.component';
+import { QuestDetailDrawer } from './quest-detail-drawer.component';
 import { QuestPlayerHud } from './quest-player-hud.component';
 import {
   NEXT_STATUS,
@@ -50,6 +52,8 @@ const QuestBoardPage = () => {
   const [sortBy, setSortBy] = useState<QuestSortBy>('created_desc');
   const [dueFilter, setDueFilter] = useState<DueFilter>('all');
   const [isTrashOpen, setIsTrashOpen] = useState(false);
+  const [openQuestId, setOpenQuestId] = useState<string | null>(null);
+  const [clonedStepTitles, setClonedStepTitles] = useState<string[]>([]);
   const [liveAnnouncement, setLiveAnnouncement] = useState('');
 
   const handleDifficultyToggle = (diff: QuestDifficulty) => {
@@ -228,8 +232,16 @@ const QuestBoardPage = () => {
   const handleCreateQuest = async (input: QuestInput) => {
     const created = await createQuest(input);
     if (created) {
+      if (clonedStepTitles.length > 0) {
+        try {
+          await copyStepsToQuest(created.id, clonedStepTitles);
+        } catch {
+          setBoardActionError('A missão foi duplicada, mas nem todas as etapas puderam ser copiadas.');
+        }
+      }
       setIsCreateModalOpen(false);
       setClonedQuest(null);
+      setClonedStepTitles([]);
       void refetchAll();
     }
     return Boolean(created);
@@ -237,12 +249,19 @@ const QuestBoardPage = () => {
 
   const handleDuplicateQuest = (quest: Quest) => {
     setClonedQuest(quest);
+    setClonedStepTitles([]);
     setIsCreateModalOpen(true);
+    if ((quest.stepsCount ?? 0) > 0) {
+      loadStepTitles(quest.id)
+        .then(setClonedStepTitles)
+        .catch(() => setClonedStepTitles([]));
+    }
   };
 
   const handleCloseCreateModal = () => {
     setIsCreateModalOpen(false);
     setClonedQuest(null);
+    setClonedStepTitles([]);
   };
 
   const handleEditQuest = async (id: string, input: UpdateQuestInput) => {
@@ -372,6 +391,7 @@ const QuestBoardPage = () => {
                 hasNextPage={column.hasNextPage}
                 isLoadingMore={column.isLoadingMore}
                 onLoadMore={status => void loadMore(status)}
+                onOpenQuest={quest => setOpenQuestId(quest.id)}
               />
             ))}
           </div>
@@ -417,6 +437,12 @@ const QuestBoardPage = () => {
         onConfirm={handleDeleteQuest}
         isLoading={isDeleting}
         errorMessage={deleteError?.message}
+      />
+
+      <QuestDetailDrawer
+        questId={openQuestId}
+        onClose={() => setOpenQuestId(null)}
+        onChanged={() => void refetchAll()}
       />
 
       <QuestTrashDrawer

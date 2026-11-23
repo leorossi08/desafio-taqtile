@@ -40,6 +40,7 @@ interface QuestColumnProps {
   hasNextPage?: boolean;
   isLoadingMore?: boolean;
   onLoadMore?: (status: QuestStatus) => void;
+  onOpenQuest?: (quest: Quest) => void;
 }
 
 export const QuestColumn = ({
@@ -59,6 +60,7 @@ export const QuestColumn = ({
   hasNextPage = false,
   isLoadingMore = false,
   onLoadMore,
+  onOpenQuest,
 }: QuestColumnProps) => {
   const [isDragOver, setIsDragOver] = useState(false);
 
@@ -127,6 +129,7 @@ export const QuestColumn = ({
             onEdit={onEdit}
             onDelete={onDelete}
             onDuplicate={onDuplicate}
+            onOpen={onOpenQuest}
             onMoveBackward={status !== 'open' ? onMoveBackward : undefined}
             onMoveForward={status !== 'resolved' ? onMoveForward : undefined}
           />

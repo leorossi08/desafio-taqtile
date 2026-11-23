@@ -3,9 +3,11 @@ import { ApiError } from '@core/http/http-client';
 import { ToastProvider } from '@core/toast/toast.context';
 import type { Quest } from '@domain/model/quest.model';
 import { usePlayerProgress } from '@domain/player/use-player-progress.use-case';
+import { copyStepsToQuest, loadStepTitles } from '@domain/quests/duplicate-quest-steps';
 import { useCreateQuest } from '@domain/quests/use-create-quest.use-case';
 import { useDeleteQuest } from '@domain/quests/use-delete-quest.use-case';
 import { type BoardColumns, useQuestBoardColumns } from '@domain/quests/use-quest-board-columns.use-case';
+import { useQuestDetail } from '@domain/quests/use-quest-detail.use-case';
 import { useRestoreQuest } from '@domain/quests/use-restore-quest.use-case';
 import { useUpdateQuest } from '@domain/quests/use-update-quest.use-case';
 import { act, fireEvent, render, screen } from '@testing-library/react';
@@ -20,6 +22,23 @@ vi.mock('@domain/quests/use-quest-board-columns.use-case', () => ({
 
 vi.mock('@domain/player/use-player-progress.use-case', () => ({
   usePlayerProgress: vi.fn(),
+}));
+
+vi.mock('@domain/quests/use-quest-detail.use-case', () => ({
+  useQuestDetail: vi.fn(() => ({
+    quest: null,
+    events: [],
+    isLoading: false,
+    error: null,
+    addStep: vi.fn(),
+    toggleStep: vi.fn(),
+    removeStep: vi.fn(),
+  })),
+}));
+
+vi.mock('@domain/quests/duplicate-quest-steps', () => ({
+  loadStepTitles: vi.fn(),
+  copyStepsToQuest: vi.fn(),
 }));
 
 vi.mock('@domain/quests/use-restore-quest.use-case', () => ({
@@ -517,5 +536,29 @@ describe('QuestBoardPage', () => {
     await user.selectOptions(screen.getByLabelText('Filtrar por tag'), 'frontend');
 
     expect(useQuestBoardColumnsMock).toHaveBeenLastCalledWith(expect.objectContaining({ tag: 'frontend' }));
+  });
+
+  it('opens the detail drawer when a card title is clicked', async () => {
+    const user = userEvent.setup();
+    renderBoard();
+
+    await user.click(screen.getByRole('button', { name: `Abrir detalhes da missão ${OPEN_QUEST.title}` }));
+
+    expect(vi.mocked(useQuestDetail)).toHaveBeenLastCalledWith('q_1', expect.any(Function));
+  });
+
+  it('copies the steps of a duplicated quest into the new one', async () => {
+    const user = userEvent.setup();
+    vi.mocked(loadStepTitles).mockResolvedValue(['Afiar', 'Beber']);
+    vi.mocked(copyStepsToQuest).mockResolvedValue(undefined);
+    createQuest.mockResolvedValue({ ...OPEN_QUEST, id: 'q_copy' });
+    mockBoard([{ ...OPEN_QUEST, stepsCount: 2, completedStepsCount: 1 }]);
+    renderBoard();
+
+    await user.click(screen.getByRole('button', { name: `Duplicar missão ${OPEN_QUEST.title}` }));
+    await vi.waitFor(() => expect(loadStepTitles).toHaveBeenCalledWith('q_1'));
+    await user.click(screen.getByRole('button', { name: 'Publicar missão' }));
+
+    expect(copyStepsToQuest).toHaveBeenCalledWith('q_copy', ['Afiar', 'Beber']);
   });
 });

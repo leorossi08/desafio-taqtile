@@ -1,4 +1,15 @@
 from quest_api.db.base import Base, dispose_engine, get_db, get_session_factory
-from quest_api.db.models import Player, Quest, QuestTag, Tag
+from quest_api.db.models import Player, Quest, QuestEvent, QuestStep, QuestTag, Tag
 
-__all__ = ["Base", "Player", "Quest", "QuestTag", "Tag", "dispose_engine", "get_db", "get_session_factory"]
+__all__ = [
+    "Base",
+    "Player",
+    "Quest",
+    "QuestEvent",
+    "QuestStep",
+    "QuestTag",
+    "Tag",
+    "dispose_engine",
+    "get_db",
+    "get_session_factory",
+]
