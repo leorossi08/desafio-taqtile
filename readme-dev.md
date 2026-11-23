@@ -31,6 +31,12 @@ Para subir em portas alternativas (útil se `3000`/`4000` já estiverem em uso):
 API_PORT=3001 WEB_PORT=4001 POSTGRES_PORT=5444 docker compose -f docker-compose.app.yml up -d --build
 ```
 
+Depois de subir, popule dados de demonstração (conta `demo@guilda.dev` / `questboard123` + 8 missões):
+
+```bash
+python3 scripts/seed_demo.py            # use --force para criar mais; --api <url> para outra porta
+```
+
 Comandos úteis da stack Docker:
 
 ```bash
@@ -44,6 +50,7 @@ URLs padrão após subir:
 - **Board (Web):** `http://localhost:4000` (login em `/login` e cadastro em `/register`)
 - **API Healthcheck:** `http://localhost:3000/api/v1/health`
 - **API Quests:** `http://localhost:3000/api/v1/quests`
+- **Calendário:** `http://localhost:4000/calendar`
 - **OpenAPI / Docs:** `http://localhost:3000/api/v1/docs`
 
 ---
@@ -63,6 +70,43 @@ bun run migrate                                          # aplica migrations Ale
 bun run migrate:test                                     # aplica migrations Alembic no banco test (5443)
 bun run dev                                              # sobe API FastAPI (3000) e Web Vite (4000)
 ```
+
+### Sem `uv`? Use `pip` + `requirements.txt`
+
+O projeto usa `uv` (`pyproject.toml` + `uv.lock`), mas também há requirements gerados a partir do lock, com versões travadas:
+
+| Arquivo | Conteúdo |
+| --- | --- |
+| `apps/api/requirements.txt` | dependências de **runtime** da API |
+| `apps/api/requirements-dev.txt` | runtime + **dev** (pytest, httpx, ruff…) |
+
+```bash
+cd apps/api
+python3.12 -m venv .venv && source .venv/bin/activate
+pip install -r requirements-dev.txt                      # ou requirements.txt só para rodar
+cp .env.sample .env                                      # e defina JWT_SECRET (veja abaixo)
+alembic upgrade head
+uvicorn quest_api.main:app --reload --port 3000
+```
+
+Depois de mudar dependências com `uv add`/`uv remove`, regenere os arquivos (eles **não** são editados à mão):
+
+```bash
+cd apps/api
+uv export --no-hashes --no-emit-project --no-dev -o requirements.txt
+uv export --no-hashes --no-emit-project -o requirements-dev.txt
+```
+
+### Segredo do JWT (`JWT_SECRET`)
+
+O valor do `.env.sample` é só um exemplo de desenvolvimento. Gere um segredo próprio (64 caracteres hex, exclusivo deste app) e **nunca o commite** — os `.env` já estão no `.gitignore`:
+
+```bash
+echo "JWT_SECRET=$(openssl rand -hex 32)" >> .env             # lido pelo docker-compose.app.yml
+echo "JWT_SECRET=$(openssl rand -hex 32)" >> apps/api/.env    # lido pelo `bun run dev`
+```
+
+Trocar o segredo invalida as sessões existentes (todos precisam logar de novo). O cookie de sessão dura 7 dias.
 
 Rodar serviços isoladamente a partir da raiz:
 
@@ -110,4 +154,7 @@ Notas:
 - O barramento SSE é **em memória** (um processo): com vários workers, um evento só chega às abas ligadas ao mesmo worker.
 - Atalhos de teclado: `N` nova missão, `/` busca, `C` quadro/calendário, `P` Pomodoro, `T` cemitério, `?` ajuda, `Esc` limpar busca.
 - Filtros do quadro ficam na URL (`q`, `difficulty`, `tag`, `due`, `sort`).
+- Idiomas: `pt-BR` (padrão) e `en-US`, alternados pelas bandeiras 🇧🇷/🇺🇸 no topo (e em `/login`, `/register`); a escolha fica em `localStorage` (`qb:locale`).
+- Prazos aceitam data (`dd/mm/aaaa`) e horário opcional (`hh:mm`, em UTC); sem horário o prazo vale até o fim do dia.
+- Observabilidade: toda resposta traz `X-Request-ID` e `X-Trace-ID` (a API aceita os do cliente: `X-Request-ID` e `traceparent`); logs em JSON (`LOG_FORMAT=json|text`, padrão `json`) com eventos `http.access` e `domain.audit`; no navegador, `window.__QB_TRACE_LOGS__` guarda as últimas 100 chamadas.
 - Os testes E2E (`bun run test:e2e`) sobem o Vite na porta `4000`; pare o container `web` antes (`docker compose -f docker-compose.app.yml stop web`) para não reaproveitar um build antigo.

@@ -1,80 +1,105 @@
 # Quest Board — Backend
 
-Elysia REST API for the Quest Board challenge: an Nx monorepo with Bun as runtime, package manager and test
-runner.
+REST API do Quest Board em **Python 3.12 + FastAPI**, com PostgreSQL, autenticação multiusuário por cookie JWT,
+tempo real via Server-Sent Events e logs estruturados. Código em [`apps/api`](apps/api).
 
 ## Stack
 
-- [Bun](https://bun.com/) — runtime, package manager, test runner
-- [Elysia](https://elysiajs.com/) — HTTP framework
-- [Drizzle](https://orm.drizzle.team/) — ORM (PostgreSQL)
-- [Zod](https://zod.dev/) — request/response validation
-- [Nx](https://nx.dev/) — monorepo task orchestration
+- [FastAPI](https://fastapi.tiangolo.com/) + [Uvicorn](https://www.uvicorn.org/) — HTTP
+- [SQLAlchemy 2.0](https://docs.sqlalchemy.org/) (async, `asyncpg`) + [Alembic](https://alembic.sqlalchemy.org/) — ORM e migrations
+- [Pydantic v2](https://docs.pydantic.dev/) — validação (contrato JSON em camelCase)
+- [PyJWT](https://pyjwt.readthedocs.io/) + [pwdlib](https://github.com/frankie567/pwdlib) (Argon2id) — sessão e senhas
+- [uv](https://docs.astral.sh/uv/) — gerenciador de pacotes; [Ruff](https://docs.astral.sh/ruff/) — lint/format; [pytest](https://pytest.org/) — testes
 
 ## Setup
 
-```bash
-docker compose up -d --wait                         # start the dev + test Postgres containers
-bun install                                         # install dependencies for every app/package
-cp .env.sample .env                                 # root env: database URL
-cp apps/rest-server/.env.sample apps/rest-server/.env   # API env: port, logs, docs, CORS
-bun run migrate                                     # apply migrations to the dev database
-bun run migrate:test                                # apply migrations to the test database
-```
-
-The `.env` files are not versioned; the `.env.sample` files next to them are the starting point. `loadEnv`
-(in `@repo/env`) reads the root file first, then lets the app's own file override it, and validates the
-result against the app's Zod schema (`apps/rest-server/src/env/env-schema.ts`). Tests use the versioned
-`test.env` files instead.
-
-Run the server:
+Pré-requisitos: Docker, [uv](https://docs.astral.sh/uv/) e Bun 1.4 (os scripts da raiz usam `bun run`).
 
 ```bash
-bun run dev
+docker compose up -d --wait            # Postgres dev (5442) e test (5443)
+uv sync --directory apps/api           # Python 3.12 + dependências
+cp apps/api/.env.sample apps/api/.env  # e defina um JWT_SECRET próprio (veja abaixo)
+bun run migrate                        # Alembic: banco dev
+bun run migrate:test                   # Alembic: banco de testes
+bun run dev:api                        # http://localhost:3000  (docs em /api/v1/docs)
 ```
 
-The API is served under `/api/v1`. With `OPEN_API_SCHEMA_VISIBLE=true` (the default in `.env`/`test.env`),
-the OpenAPI docs are at `/api/v1/docs`.
-
-`ERROR_DETAILS_VISIBLE=true` adds field-level `details` to validation (422) and unknown-route (404) errors.
-Keep it off outside dev/test. Unexpected (500) errors never expose details in the response: look them up in
-the log by the `uuid` the response carries.
-
-`CORS_ORIGINS` is a comma-separated list of the origins allowed to call the API from a browser. It defaults to
-`http://localhost:4000`, the web app's dev server.
-
-## Testing
+Sem `uv`, use `pip` com os arquivos travados (gerados do `uv.lock`):
 
 ```bash
-bun run test                                                        # every workspace
-bunx nx test @repo/rest-server                                      # just rest-server
-bunx nx test @repo/rest-server -t "should create quest"             # filter by test name
-bunx nx test @repo/rest-server src/api/quests/quests.post.test.ts   # a single file
+cd apps/api && python3.12 -m venv .venv && source .venv/bin/activate
+pip install -r requirements-dev.txt    # requirements.txt = só runtime
+alembic upgrade head && uvicorn quest_api.main:app --reload --port 3000
 ```
 
-Tests run against the `test` Postgres container (`test.env`), truncated between tests (see
-`apps/rest-server/test/`: `RequestMaker`, seeds, checkers).
-
-## Code quality
+Regenerar os requirements após `uv add`/`uv remove`:
 
 ```bash
-bun run lint          # oxlint + oxfmt --check
-bun run lint:fix      # oxlint --fix + oxfmt
-bun run typecheck     # tsc --noEmit across every workspace
-bun run packages:check  # dependency-version consistency (syncpack)
+cd apps/api
+uv export --no-hashes --no-emit-project --no-dev -o requirements.txt
+uv export --no-hashes --no-emit-project -o requirements-dev.txt
 ```
 
-## Architecture
+### Variáveis de ambiente (`apps/api/.env`)
 
-Clean Architecture, one feature spanning three layers under `apps/rest-server/src/`:
+| Variável | Padrão | Descrição |
+| --- | --- | --- |
+| `DATABASE_URL` | `postgres://…@localhost:5442/quest_board_dev` | conexão Postgres |
+| `JWT_SECRET` | — (**obrigatória**, ≥ 32 chars) | segredo que assina a sessão; gere com `openssl rand -hex 32` |
+| `COOKIE_SECURE` | `false` | `true` em HTTPS |
+| `CORS_ORIGINS` | `http://localhost:4000` | origens permitidas (separadas por vírgula) |
+| `OPEN_API_SCHEMA_VISIBLE` | `false` | expõe `/api/v1/docs` |
+| `ERROR_DETAILS_VISIBLE` | `false` | inclui `details` nos erros de validação |
+| `LOGGER_LEVEL` / `LOG_FORMAT` | `info` / `json` | nível e formato (`json` ou `text`) dos logs |
 
-- **`api/`** — Elysia controllers + Zod payload schemas (presentation)
-- **`domain/`** — use cases and business rules, plus pure models in `domain/model/` (application)
-- **`data/`** — Drizzle datasources, one file per entity (data)
+## Testes e qualidade
 
-`api/` and `data/` never import from each other — both depend on `domain/`, never the other way around.
+```bash
+bun run test:api            # pytest (requer o Postgres de teste em 5443)
+bun run lint:api            # ruff check + ruff format --check
+bun run lint:fix            # corrige e formata
+```
 
-## Quests feature
+Os testes rodam contra um Postgres real (`apps/api/test.env`) e truncam as tabelas a cada teste.
 
-The only feature implemented so far. `GET /quests` (optional `status` filter, paginated), `GET /quests/:id`,
-and `POST /quests` — see [`apps/rest-server/src/api/quests/`](apps/rest-server/src/api/quests/).
+## Arquitetura
+
+```
+apps/api/src/quest_api/
+├── main.py            # app, middlewares (trace, headers de segurança, CORS), roteadores
+├── config.py          # Settings (pydantic-settings)
+├── security.py        # Argon2id, JWT (cookie HttpOnly `qb_session`, 7 dias), get_current_player
+├── errors.py          # AppError e formato { errors: [{ code, message, uuid, details? }] }
+├── telemetry.py       # X-Request-ID, traceparent, logs http.access e domain.audit
+├── db/                # engine/sessão async e modelos
+├── schemas/           # contratos Pydantic (CamelModel)
+├── services/          # regras de negócio (quests, etapas, eventos, conquistas, progresso, pomodoro)
+├── routers/           # rotas HTTP finas que delegam para os services
+└── events/            # PlayerEventBus (pub/sub em memória) e stream SSE
+```
+
+Regras que valem em todo o código:
+
+- Todo recurso é filtrado por `player.external_id`; recurso de outro jogador responde `404`, nunca `403`.
+- Rotas estáticas (`/quests/trash`, `/quests/events`) são declaradas **antes** de `/quests/{quest_id}`.
+- Migrations Alembic são idempotentes (`IF NOT EXISTS`); ao criar tabela, inclua-a no `TRUNCATE` de `tests/conftest.py`.
+
+## Endpoints (`/api/v1`)
+
+| Área | Endpoints |
+| --- | --- |
+| Saúde | `GET /health` |
+| Auth / jogador | `POST /auth/register`, `/auth/login`, `/auth/logout` · `GET/PATCH /player/me` · `GET /player/progress` |
+| Missões | `GET/POST /quests` (filtros `status`, `search`, `tag`, `difficulties`, `dueFilter`, `dueFrom`, `dueTo`, `sortBy`) · `GET/PATCH/DELETE /quests/{id}` |
+| Cemitério | `GET /quests/trash` · `POST /quests/{id}/restore` · `DELETE /quests/{id}/permanent` |
+| Etapas e histórico | `POST /quests/{id}/steps` · `PATCH/DELETE /quests/{id}/steps/{stepId}` · `GET /quests/{id}/events` |
+| Tempo real | `GET /quests/events` (SSE) |
+| Pomodoro | `POST/GET /pomodoro/sessions` · `GET /pomodoro/stats` |
+
+Dificuldade → XP: `easy` 10, `normal` 25, `high` 50; a cada 100 XP o jogador sobe de nível.
+
+## Observabilidade
+
+Toda resposta traz `X-Request-ID` e `X-Trace-ID` (a API reaproveita os enviados pelo cliente via `X-Request-ID` e
+`traceparent`). O mesmo `request_id` aparece no corpo dos erros (`errors[0].uuid`) e nos logs JSON, que têm dois
+eventos: `http.access` (método, rota, status, `duration_ms`) e `domain.audit` (ação de negócio, jogador, ids).
