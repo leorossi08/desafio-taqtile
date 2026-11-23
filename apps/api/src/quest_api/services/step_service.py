@@ -12,6 +12,7 @@ from quest_api.schemas.quests import CreateStepRequest, QuestDetailResponse, Upd
 from quest_api.security import generate_external_id
 from quest_api.services import achievement_service, event_service
 from quest_api.services.quest_service import build_quest_detail, get_active_quest
+from quest_api.telemetry import audit_log
 
 
 async def _get_step(db: AsyncSession, *, quest_id: str, step_id: str) -> QuestStep:
@@ -47,6 +48,7 @@ async def add_step(
     )
     await db.commit()
     event_bus.publish(player_id, "step.changed", {"questId": quest.external_id})
+    audit_log("quest.step_added", quest_id=quest.external_id, step_id=step.external_id)
     return await build_quest_detail(db, quest)
 
 
@@ -95,6 +97,7 @@ async def update_step(
     await db.commit()
     await db.refresh(quest)
     event_bus.publish(player_id, "step.changed", {"questId": quest.external_id})
+    audit_log("quest.step_updated", quest_id=quest.external_id, step_id=step_id, quest_resolved=just_resolved)
     if just_resolved:
         event_bus.publish(player_id, "quest.updated", {"questId": quest.external_id})
     detail = await build_quest_detail(db, quest)
@@ -116,3 +119,4 @@ async def delete_step(db: AsyncSession, *, player_id: str, quest_id: str, step_i
     await db.delete(step)
     await db.commit()
     event_bus.publish(player_id, "step.changed", {"questId": quest.external_id})
+    audit_log("quest.step_removed", quest_id=quest.external_id, step_id=step_id)

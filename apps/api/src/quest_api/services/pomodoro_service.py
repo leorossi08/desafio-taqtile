@@ -12,6 +12,7 @@ from quest_api.schemas.pomodoro import CreatePomodoroSessionRequest, PomodoroSes
 from quest_api.security import generate_external_id
 from quest_api.services import achievement_service, event_service
 from quest_api.services.quest_service import get_active_quest
+from quest_api.telemetry import audit_log
 
 POMODORO_COMPLETED_EVENT = "pomodoro_completed"
 
@@ -57,6 +58,13 @@ async def create_session(
     if payload.mode == "work":
         response.newly_unlocked_achievements = await achievement_service.evaluate_achievements(db, player_id)
     event_bus.publish(player_id, "pomodoro.completed", {"questId": payload.quest_id})
+    audit_log(
+        "pomodoro.session_completed",
+        session_id=session.external_id,
+        mode=payload.mode,
+        duration_seconds=payload.duration_seconds,
+        quest_id=payload.quest_id,
+    )
     return response
 
 

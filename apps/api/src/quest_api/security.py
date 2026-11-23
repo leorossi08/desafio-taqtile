@@ -13,6 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from quest_api.config import Settings, get_settings
 from quest_api.db import Player, get_db
 from quest_api.errors import AuthErrors, UnauthorizedError
+from quest_api.telemetry import set_current_player_id
 
 SESSION_COOKIE_NAME = "qb_session"
 SESSION_MAX_AGE_SECONDS = 7 * 24 * 60 * 60
@@ -95,4 +96,5 @@ async def get_current_player(
     player = result.scalar_one_or_none()
     if player is None:
         raise UnauthorizedError(*AuthErrors.UNAUTHENTICATED)
+    set_current_player_id(player.external_id)
     return player

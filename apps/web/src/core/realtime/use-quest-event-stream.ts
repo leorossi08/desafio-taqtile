@@ -1,4 +1,5 @@
 import { API_BASE_URL } from '@core/http/http-client';
+import { recordTelemetryEvent } from '@core/telemetry/logger';
 import { useEffect, useRef, useState } from 'react';
 
 export type StreamStatus = 'connected' | 'reconnecting' | 'disconnected';
@@ -52,8 +53,15 @@ export function useQuestEventStream({ onEvent, enabled = true, debounceMs = 150 
       }, debounceMs);
     };
 
-    source.onopen = () => setStatus('connected');
-    source.onerror = () => setStatus(source.readyState === EventSource.CLOSED ? 'disconnected' : 'reconnecting');
+    source.onopen = () => {
+      setStatus('connected');
+      recordTelemetryEvent({ event: 'sse.status', status: 'connected' });
+    };
+    source.onerror = () => {
+      const next = source.readyState === EventSource.CLOSED ? 'disconnected' : 'reconnecting';
+      setStatus(next);
+      recordTelemetryEvent({ event: 'sse.status', status: next });
+    };
     source.addEventListener('connected', () => setStatus('connected'));
     for (const type of QUEST_STREAM_EVENTS) {
       source.addEventListener(type, schedule);

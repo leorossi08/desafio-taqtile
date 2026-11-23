@@ -25,6 +25,7 @@ from quest_api.schemas.quests import (
 )
 from quest_api.security import generate_external_id
 from quest_api.services import achievement_service, event_service
+from quest_api.telemetry import audit_log
 
 XP_REWARD_BY_DIFFICULTY: dict[QuestDifficulty, int] = {
     "easy": 10,
@@ -337,6 +338,7 @@ async def create_quest(db: AsyncSession, *, player_id: str, payload: CreateQuest
     await db.commit()
     await db.refresh(quest)
     event_bus.publish(player_id, "quest.created", {"questId": quest.external_id})
+    audit_log("quest.created", quest_id=quest.external_id, difficulty=quest.difficulty)
     return to_quest_response(quest, tags)
 
 
@@ -406,6 +408,7 @@ async def update_quest(
     await db.commit()
     await db.refresh(quest)
     event_bus.publish(player_id, "quest.updated", {"questId": quest.external_id})
+    audit_log("quest.updated", quest_id=quest.external_id, changed=sorted(fields_set), status=quest.status)
     response = await build_quest_response(db, quest)
     if just_resolved:
         response.newly_unlocked_achievements = await achievement_service.evaluate_achievements(db, player_id)
@@ -426,6 +429,7 @@ async def delete_quest(db: AsyncSession, *, player_id: str, quest_id: str) -> No
     event_service.record_event(db, quest_id=quest.external_id, player_id=player_id, type=event_service.DELETED)
     await db.commit()
     event_bus.publish(player_id, "quest.deleted", {"questId": quest_id})
+    audit_log("quest.soft_deleted", quest_id=quest_id)
 
 
 async def _get_trashed_quest(db: AsyncSession, *, player_id: str, quest_id: str) -> Quest:
@@ -448,6 +452,7 @@ async def restore_quest(db: AsyncSession, *, player_id: str, quest_id: str) -> Q
     await db.commit()
     await db.refresh(quest)
     event_bus.publish(player_id, "quest.restored", {"questId": quest.external_id})
+    audit_log("quest.restored", quest_id=quest.external_id)
     return await build_quest_response(db, quest)
 
 
@@ -456,3 +461,4 @@ async def permanently_delete_quest(db: AsyncSession, *, player_id: str, quest_id
     await db.delete(quest)
     await db.commit()
     event_bus.publish(player_id, "quest.deleted", {"questId": quest_id})
+    audit_log("quest.permanently_deleted", quest_id=quest_id)

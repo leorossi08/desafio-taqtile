@@ -51,6 +51,7 @@ class Settings(BaseSettings):
     jwt_secret: str = Field(min_length=32, alias="JWT_SECRET")
     cookie_secure: bool = Field(default=False, alias="COOKIE_SECURE")
     logger_level: str = Field(default="info", alias="LOGGER_LEVEL")
+    log_format: str = Field(default="json", alias="LOG_FORMAT")  # json | text
     open_api_schema_visible: bool = Field(default=False, alias="OPEN_API_SCHEMA_VISIBLE")
     error_details_visible: bool = Field(default=False, alias="ERROR_DETAILS_VISIBLE")
     cors_origins: str = Field(default="http://localhost:4000", alias="CORS_ORIGINS")

@@ -1,9 +1,9 @@
 from __future__ import annotations
 
 import logging
+import time
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
-from uuid import uuid4
 
 from fastapi import APIRouter, FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
@@ -14,11 +14,17 @@ from quest_api.db import dispose_engine
 from quest_api.errors import (
     GENERIC_ERROR_MESSAGE,
     error_payload,
-    get_request_uuid,
     register_exception_handlers,
-    request_uuid_ctx,
 )
 from quest_api.routers import auth_router, health_router, player_router, pomodoro_router, quests_router
+from quest_api.telemetry import (
+    access_log,
+    configure_logging,
+    end_request_context,
+    resolve_request_id,
+    resolve_trace_context,
+    start_request_context,
+)
 
 logger = logging.getLogger("quest_api")
 
@@ -55,14 +61,9 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     await dispose_engine()
 
 
-def _configure_logging(level_name: str) -> None:
-    level = getattr(logging, level_name.upper(), logging.INFO)
-    logging.basicConfig(level=level, format="%(asctime)s %(levelname)s %(name)s %(message)s")
-
-
 def create_app() -> FastAPI:
     settings = get_settings()
-    _configure_logging(settings.logger_level)
+    configure_logging(settings.logger_level, settings.log_format)
 
     docs_url = f"{API_PREFIX}/docs" if settings.open_api_schema_visible else None
     openapi_url = f"{API_PREFIX}/openapi.json" if settings.open_api_schema_visible else None
@@ -79,28 +80,41 @@ def create_app() -> FastAPI:
 
     @application.middleware("http")
     async def request_context_and_security_headers(request: Request, call_next) -> Response:
-        token = request_uuid_ctx.set(str(uuid4()))
+        request_id = resolve_request_id(request.headers.get("X-Request-ID"))
+        trace_id, span_id = resolve_trace_context(request.headers.get("traceparent"))
+        tokens = start_request_context(request_id, trace_id, span_id)
+        started = time.perf_counter()
+        status_code = 500
         try:
-            response: Response = await call_next(request)
-        except Exception as exc:
-            uuid = get_request_uuid()
-            logger.exception("Unhandled exception [uuid=%s]: %s", uuid, exc)
-            response = JSONResponse(
-                status_code=500,
-                content=error_payload(code="GLB_01", message=GENERIC_ERROR_MESSAGE, uuid=uuid),
-            )
-        finally:
-            request_uuid_ctx.reset(token)
+            try:
+                response: Response = await call_next(request)
+            except Exception as exc:
+                logger.exception("Unhandled exception [uuid=%s]: %s", request_id, exc)
+                response = JSONResponse(
+                    status_code=500,
+                    content=error_payload(code="GLB_01", message=GENERIC_ERROR_MESSAGE, uuid=request_id),
+                )
 
-        response.headers.setdefault("X-Content-Type-Options", "nosniff")
-        response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
-        response.headers.setdefault("Referrer-Policy", "no-referrer")
-        response.headers.setdefault("Cross-Origin-Opener-Policy", "same-origin")
-        if request.url.path == f"{API_PREFIX}/docs" or request.url.path.startswith(f"{API_PREFIX}/docs/"):
-            response.headers["Content-Security-Policy"] = _DOCS_CSP
-        else:
-            response.headers["Content-Security-Policy"] = _STRICT_CSP
-        return response
+            response.headers["X-Request-ID"] = request_id
+            response.headers["X-Trace-ID"] = trace_id
+            response.headers.setdefault("X-Content-Type-Options", "nosniff")
+            response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
+            response.headers.setdefault("Referrer-Policy", "no-referrer")
+            response.headers.setdefault("Cross-Origin-Opener-Policy", "same-origin")
+            if request.url.path == f"{API_PREFIX}/docs" or request.url.path.startswith(f"{API_PREFIX}/docs/"):
+                response.headers["Content-Security-Policy"] = _DOCS_CSP
+            else:
+                response.headers["Content-Security-Policy"] = _STRICT_CSP
+            status_code = response.status_code
+            return response
+        finally:
+            access_log(
+                method=request.method,
+                path=request.url.path,
+                status_code=status_code,
+                duration_ms=(time.perf_counter() - started) * 1000,
+            )
+            end_request_context(tokens)
 
     application.add_middleware(
         CORSMiddleware,
@@ -108,6 +122,7 @@ def create_app() -> FastAPI:
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],
+        expose_headers=["X-Request-ID", "X-Trace-ID"],
     )
 
     register_exception_handlers(application)

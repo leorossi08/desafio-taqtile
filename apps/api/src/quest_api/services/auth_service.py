@@ -15,6 +15,7 @@ from quest_api.schemas.auth import (
     UpdatePlayerRequest,
 )
 from quest_api.security import generate_external_id, hash_password, verify_password
+from quest_api.telemetry import audit_log, set_current_player_id
 
 
 def to_player_response(player: Player) -> PlayerResponse:
@@ -46,6 +47,8 @@ async def register_player(db: AsyncSession, payload: RegisterRequest) -> Player:
         await db.rollback()
         raise ConflictError(*AuthErrors.EMAIL_TAKEN) from err
     await db.refresh(player)
+    set_current_player_id(player.external_id)
+    audit_log("auth.register")
     return player
 
 
@@ -53,7 +56,11 @@ async def login_player(db: AsyncSession, payload: LoginRequest) -> Player:
     result = await db.execute(select(Player).where(Player.email == payload.email))
     player = result.scalar_one_or_none()
     if player is None or not verify_password(payload.password, player.password_hash):
+        # No e-mail in the log: it is personal data and the request id is enough to correlate.
+        audit_log("auth.login_failed", reason="invalid_credentials")
         raise UnauthorizedError(*AuthErrors.INVALID_CREDENTIALS)
+    set_current_player_id(player.external_id)
+    audit_log("auth.login")
     return player
 
 
@@ -71,4 +78,5 @@ async def update_player_profile(
     await db.commit()
     await db.refresh(player)
     event_bus.publish(player.external_id, "player.updated", {})
+    audit_log("player.profile_updated", fields=sorted(payload.model_fields_set))
     return player

@@ -1,3 +1,4 @@
+import { clearTelemetryLogs, getTelemetryLogs } from '@core/telemetry/logger';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, apiRequest, setUnauthorizedHandler } from './http-client';
 
@@ -15,6 +16,7 @@ async function rejectionOf(promise: Promise<unknown>): Promise<ApiError> {
 }
 
 afterEach(() => {
+  clearTelemetryLogs();
   setUnauthorizedHandler(null);
   vi.unstubAllGlobals();
 });
@@ -116,5 +118,72 @@ describe('apiRequest', () => {
     const error = await rejectionOf(apiRequest('/quests'));
 
     expect(error.message).toBe('A requisição falhou (status 500).');
+  });
+
+  it('sends X-Request-ID and a W3C traceparent while keeping the JSON content type', async () => {
+    mockFetch({ ok: true, status: 200, json: async () => ({}) });
+
+    await apiRequest('/quests');
+
+    const init = vi.mocked(fetch).mock.calls[0][1] as RequestInit;
+    const headers = init.headers as Record<string, string>;
+    expect(headers['Content-Type']).toBe('application/json');
+    expect(headers['X-Request-ID']).toMatch(/^[0-9a-f-]{36}$/);
+    expect(headers.traceparent).toMatch(/^00-[0-9a-f]{32}-[0-9a-f]{16}-01$/);
+  });
+
+  it('lets callers override headers', async () => {
+    mockFetch({ ok: true, status: 200, json: async () => ({}) });
+
+    await apiRequest('/quests', { headers: { 'X-Request-ID': 'custom' } });
+
+    const init = vi.mocked(fetch).mock.calls[0][1] as RequestInit;
+    expect((init.headers as Record<string, string>)['X-Request-ID']).toBe('custom');
+  });
+
+  it('attaches the server request and trace ids to the ApiError and records it', async () => {
+    mockFetch({
+      ok: false,
+      status: 404,
+      headers: new Headers({ 'x-request-id': 'srv-req', 'x-trace-id': 'srv-trace' }),
+      json: async () => ({ errors: [{ code: 'QST_01', message: 'Missão não encontrada.', uuid: 'body-uuid' }] }),
+    });
+
+    const error = await rejectionOf(apiRequest('/quests/q_x'));
+
+    expect(error.requestId).toBe('srv-req');
+    expect(error.traceId).toBe('srv-trace');
+    expect(getTelemetryLogs().at(-1)).toMatchObject({
+      event: 'http.error',
+      status: 404,
+      code: 'QST_01',
+      requestId: 'srv-req',
+      path: '/quests/q_x',
+    });
+  });
+
+  it('falls back to the error body uuid, then to the generated request id, when headers are unavailable', async () => {
+    mockFetch({
+      ok: false,
+      status: 500,
+      json: async () => ({ errors: [{ code: 'GLB_01', message: 'x', uuid: 'body-uuid' }] }),
+    });
+    expect((await rejectionOf(apiRequest('/quests'))).requestId).toBe('body-uuid');
+
+    mockFetch({ ok: false, status: 500, json: async () => ({}) });
+    const error = await rejectionOf(apiRequest('/quests'));
+    expect(error.requestId).toMatch(/^[0-9a-f-]{36}$/);
+    expect(error.traceId).toMatch(/^[0-9a-f]{32}$/);
+  });
+
+  it('records successful requests and network failures', async () => {
+    mockFetch({ ok: true, status: 200, json: async () => ({}) });
+    await apiRequest('/quests');
+    expect(getTelemetryLogs().at(-1)).toMatchObject({ event: 'http.request', status: 200, method: 'GET' });
+
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')));
+    const error = await rejectionOf(apiRequest('/quests', { method: 'POST' }));
+    expect(getTelemetryLogs().at(-1)).toMatchObject({ event: 'http.error', reason: 'network', method: 'POST' });
+    expect(error.requestId).toBeDefined();
   });
 });
