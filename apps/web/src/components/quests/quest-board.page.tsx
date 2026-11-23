@@ -1,6 +1,8 @@
 import { Button } from '@atomic/atm.button';
 import { Body } from '@atomic/atm.typography';
 import { Col, Grid } from '@atomic/obj.grid';
+import { PlayerProfileModal } from '@components/auth/player-profile-modal.component';
+import { useOptionalAuth } from '@core/auth/auth.context';
 import { useTheme } from '@core/theme/use-theme';
 import type { Quest, QuestDifficulty, QuestInput, QuestStatus, UpdateQuestInput } from '@domain/model/quest.model';
 import { useCreateQuest } from '@domain/quests/use-create-quest.use-case';
@@ -27,7 +29,9 @@ import {
 } from './quest-presentation';
 
 const QuestBoardPage = () => {
+  const auth = useOptionalAuth();
   const { isDark, toggleTheme } = useTheme();
+  const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [selectedDifficulties, setSelectedDifficulties] = useState<QuestDifficulty[]>([]);
@@ -226,7 +230,12 @@ const QuestBoardPage = () => {
       </Col>
 
       <Col sm={12} className={classes.section()}>
-        <QuestPlayerHud quests={effectiveQuests} />
+        <QuestPlayerHud
+          quests={effectiveQuests}
+          player={auth?.player}
+          onEditProfile={auth?.player ? () => setIsProfileModalOpen(true) : undefined}
+          onLogout={auth?.player ? () => void auth.logout() : undefined}
+        />
       </Col>
 
       {boardActionError && (
@@ -332,6 +341,15 @@ const QuestBoardPage = () => {
 
       {levelUpData !== null && (
         <LevelUpModal opened={levelUpData !== null} onClose={() => setLevelUpData(null)} level={levelUpData} />
+      )}
+
+      {auth?.player && (
+        <PlayerProfileModal
+          player={auth.player}
+          opened={isProfileModalOpen}
+          onClose={() => setIsProfileModalOpen(false)}
+          onSave={auth.updateProfile}
+        />
       )}
     </Grid>
   );

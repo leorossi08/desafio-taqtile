@@ -45,7 +45,7 @@ Install these before you start:
 - [Bun](https://bun.com/docs/installation) **1.4.0**, the version pinned in `.bun-version`: it is the runtime, package manager and test runner of this project
 - [OpenCode](#using-opencode)
 
-The project uses the ports **5442** and **5443** (databases), **3000** (API) and **4000** (web app). Make sure nothing else is using them.
+The project uses the ports **5442** and **5443** (local dev/test databases), **5444** (full-stack Docker database in `docker-compose.app.yml`), **3000** (API) and **4000** (web app). Make sure nothing else is using them.
 
 ## Setting up your copy
 
@@ -105,7 +105,23 @@ The tracking plugin is already registered at `.opencode/plugin/tracking.ts` and 
 
 ## How to run the project
 
-From the repository root:
+From the repository root, choose one of the two modes (see [`readme-dev.md`](readme-dev.md) for the full command reference, custom ports, migrations, lint, typecheck, and test commands):
+
+### Option A — Full stack with Docker
+
+Starts Postgres (`5444`), applies database migrations automatically, builds and serves the API (`3000`) and web app (`4000`):
+
+```bash
+docker compose -f docker-compose.app.yml up -d --build
+```
+
+To stop and remove the containers:
+
+```bash
+docker compose -f docker-compose.app.yml down
+```
+
+### Option B — Local development
 
 ```bash
 docker compose up -d --wait                              # start the dev and test databases
@@ -122,6 +138,7 @@ Then open the board at [http://localhost:4000](http://localhost:4000). The API a
 
 To run the tests, use `bun run test`. More details on each side:
 
+- **Dev & Docker commands** — full command reference, custom ports, and test commands in [`readme-dev.md`](readme-dev.md).
 - **Backend** — Elysia REST API + PostgreSQL (`apps/rest-server`, `packages/`): environment variables, testing and architecture in [`BACKEND.md`](BACKEND.md).
 - **Frontend** — React/Vite web app (`apps/web`): running it alone, testing, Storybook and architecture in [`FRONTEND.md`](FRONTEND.md).
 

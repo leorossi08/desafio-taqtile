@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ApiError, apiRequest } from './http-client';
+import { ApiError, apiRequest, setUnauthorizedHandler } from './http-client';
 
 function mockFetch(response: Partial<Response>) {
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response));
@@ -15,17 +15,21 @@ async function rejectionOf(promise: Promise<unknown>): Promise<ApiError> {
 }
 
 afterEach(() => {
+  setUnauthorizedHandler(null);
   vi.unstubAllGlobals();
 });
 
 describe('apiRequest', () => {
-  it('returns the parsed body on success', async () => {
+  it('returns the parsed body on success with credentials included', async () => {
     mockFetch({ ok: true, status: 200, json: async () => ({ id: 'q_1' }) });
 
     await expect(apiRequest('/quests/q_1')).resolves.toEqual({ id: 'q_1' });
     expect(fetch).toHaveBeenCalledWith(
       expect.stringMatching(/\/api\/v1\/quests\/q_1$/),
-      expect.objectContaining({ headers: expect.objectContaining({ 'Content-Type': 'application/json' }) }),
+      expect.objectContaining({
+        credentials: 'include',
+        headers: expect.objectContaining({ 'Content-Type': 'application/json' }),
+      }),
     );
   });
 
@@ -35,6 +39,23 @@ describe('apiRequest', () => {
 
     await expect(apiRequest('/quests/q_1', { method: 'DELETE' })).resolves.toBeUndefined();
     expect(json).not.toHaveBeenCalled();
+  });
+
+  it('invokes unauthorized handler on 401 unless skipped', async () => {
+    const onUnauthorized = vi.fn();
+    setUnauthorizedHandler(onUnauthorized);
+    mockFetch({
+      ok: false,
+      status: 401,
+      json: async () => ({ errors: [{ code: 'AUTH_02', message: 'Sessão expirada ou não autenticada.' }] }),
+    });
+
+    await rejectionOf(apiRequest('/quests', { skipUnauthorizedHandler: true }));
+    expect(onUnauthorized).not.toHaveBeenCalled();
+
+    const error = await rejectionOf(apiRequest('/quests'));
+    expect(error.status).toBe(401);
+    expect(onUnauthorized).toHaveBeenCalledTimes(1);
   });
 
   it('throws an ApiError keeping the original failure as cause when the server is unreachable', async () => {

@@ -1,20 +1,13 @@
-FROM oven/bun:1.4.0-alpine
+FROM ghcr.io/astral-sh/uv:python3.12-bookworm-slim
 
-WORKDIR /app
+WORKDIR /app/apps/api
 
-COPY package.json bun.lock nx.json ./
-COPY apps/rest-server/package.json ./apps/rest-server/package.json
-COPY apps/web/package.json ./apps/web/package.json
-COPY packages/core/package.json ./packages/core/package.json
-COPY packages/db/package.json ./packages/db/package.json
-COPY packages/env/package.json ./packages/env/package.json
-COPY packages/tsconfig/package.json ./packages/tsconfig/package.json
+COPY apps/api/pyproject.toml apps/api/uv.lock ./
+RUN uv sync --frozen --no-dev --no-install-project
 
-RUN bun install --frozen-lockfile
-
-COPY packages ./packages
-COPY apps/rest-server ./apps/rest-server
+COPY apps/api ./
+RUN uv sync --frozen --no-dev
 
 EXPOSE 3000
 
-CMD ["sh", "-c", "bun run --cwd packages/db migrate && bun run --cwd apps/rest-server ./src/index.ts"]
+CMD ["sh", "-c", "uv run alembic upgrade head && uv run uvicorn quest_api.main:app --host 0.0.0.0 --port 3000"]

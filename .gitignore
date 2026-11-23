@@ -42,5 +42,12 @@ specs/
 .opencode/package.json
 .opencode/package-lock.json
 .opencode/bun.lock
-!.opencode/logs/
-!.opencode/logs/session.jsonl
+.opencode/logs/
+.opencode/logs/session.jsonl
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/

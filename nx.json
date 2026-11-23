@@ -5,7 +5,7 @@
   },
   "namedInputs": {
     "default": ["{projectRoot}/**/*", "sharedGlobals"],
-    "sharedGlobals": ["{workspaceRoot}/packages/tsconfig/base.tsconfig.json"],
+    "sharedGlobals": [],
     "production": [
       "default",
       "!{projectRoot}/test/**/*",

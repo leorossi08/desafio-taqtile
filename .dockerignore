@@ -4,6 +4,11 @@
 node_modules
 **/node_modules
 **/dist
+.venv
+**/.venv
+**/__pycache__
+.pytest_cache
+.ruff_cache
 .env
 **/.env
 *.log

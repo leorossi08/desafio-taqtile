@@ -1,12 +1,18 @@
+import { PlayerAvatarIcon } from '@components/auth/avatar-icons';
+import type { Player } from '@domain/model/player.model';
 import type { Quest } from '@domain/model/quest.model';
+import { RiEditLine, RiLogoutBoxRLine } from 'react-icons/ri';
 import { style } from './quest-player-hud.component.style';
 import { calculatePlayerProgress, getLevelTitle } from './quest-presentation';
 
 interface QuestPlayerHudProps {
   quests?: Quest[];
+  player?: Player | null;
+  onEditProfile?: () => void;
+  onLogout?: () => void;
 }
 
-export const QuestPlayerHud = ({ quests = [] }: QuestPlayerHudProps) => {
+export const QuestPlayerHud = ({ quests = [], player, onEditProfile, onLogout }: QuestPlayerHudProps) => {
   const { level, currentLevelXp, progressPercent } = calculatePlayerProgress(quests);
   const title = getLevelTitle(level);
   const classes = style();
@@ -14,9 +20,13 @@ export const QuestPlayerHud = ({ quests = [] }: QuestPlayerHudProps) => {
   return (
     <div className={classes.container()}>
       <div className={classes.identity()}>
-        <div className={classes.avatar()}>{title.charAt(0)}</div>
+        <div className={classes.avatar()}>
+          {player ? <PlayerAvatarIcon icon={player.avatarIcon} className={classes.avatarIcon()} /> : title.charAt(0)}
+        </div>
         <div>
-          <div className={classes.name()}>{title}</div>
+          <div className={classes.nameRow()}>
+            <div className={classes.name()}>{player ? player.displayName : title}</div>
+          </div>
           <div className={classes.subtitle()}>
             {title} da Guilda Taqtile · Nível {level}
           </div>
@@ -39,6 +49,23 @@ export const QuestPlayerHud = ({ quests = [] }: QuestPlayerHudProps) => {
           <div className={classes.progressFill()} style={{ width: `${progressPercent}%` }} />
         </div>
       </div>
+
+      {(onEditProfile || onLogout) && (
+        <div className={classes.actions()}>
+          {onEditProfile && (
+            <button type="button" onClick={onEditProfile} className={classes.actionButton()} aria-label="Editar perfil">
+              <RiEditLine className={classes.actionIcon()} aria-hidden="true" />
+              <span>Perfil</span>
+            </button>
+          )}
+          {onLogout && (
+            <button type="button" onClick={onLogout} className={classes.actionButton()} aria-label="Sair da conta">
+              <RiLogoutBoxRLine className={classes.actionIcon()} aria-hidden="true" />
+              <span>Sair</span>
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
 };
