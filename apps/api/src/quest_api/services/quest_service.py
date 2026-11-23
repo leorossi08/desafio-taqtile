@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from quest_api.db import Quest, QuestStep, QuestTag, Tag
 from quest_api.errors import NotFoundError, QuestErrors
+from quest_api.events.player_event_bus import event_bus
 from quest_api.schemas.common import PageInfo, PaginatedResponse
 from quest_api.schemas.quests import (
     QUEST_DIFFICULTIES,
@@ -335,6 +336,7 @@ async def create_quest(db: AsyncSession, *, player_id: str, payload: CreateQuest
     )
     await db.commit()
     await db.refresh(quest)
+    event_bus.publish(player_id, "quest.created", {"questId": quest.external_id})
     return to_quest_response(quest, tags)
 
 
@@ -403,6 +405,7 @@ async def update_quest(
     quest.updated_at = datetime.now(UTC)
     await db.commit()
     await db.refresh(quest)
+    event_bus.publish(player_id, "quest.updated", {"questId": quest.external_id})
     response = await build_quest_response(db, quest)
     if just_resolved:
         response.newly_unlocked_achievements = await achievement_service.evaluate_achievements(db, player_id)
@@ -422,6 +425,7 @@ async def delete_quest(db: AsyncSession, *, player_id: str, quest_id: str) -> No
     quest.deleted_at = datetime.now(UTC)
     event_service.record_event(db, quest_id=quest.external_id, player_id=player_id, type=event_service.DELETED)
     await db.commit()
+    event_bus.publish(player_id, "quest.deleted", {"questId": quest_id})
 
 
 async def _get_trashed_quest(db: AsyncSession, *, player_id: str, quest_id: str) -> Quest:
@@ -443,6 +447,7 @@ async def restore_quest(db: AsyncSession, *, player_id: str, quest_id: str) -> Q
     event_service.record_event(db, quest_id=quest.external_id, player_id=player_id, type=event_service.RESTORED)
     await db.commit()
     await db.refresh(quest)
+    event_bus.publish(player_id, "quest.restored", {"questId": quest.external_id})
     return await build_quest_response(db, quest)
 
 
@@ -450,3 +455,4 @@ async def permanently_delete_quest(db: AsyncSession, *, player_id: str, quest_id
     quest = await _get_trashed_quest(db, player_id=player_id, quest_id=quest_id)
     await db.delete(quest)
     await db.commit()
+    event_bus.publish(player_id, "quest.deleted", {"questId": quest_id})

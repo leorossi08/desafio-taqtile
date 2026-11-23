@@ -14,6 +14,8 @@ import {
 
 interface QuestDetailDrawerProps {
   questId: string | null;
+  /** Bumped by the parent (e.g. on a realtime event) to reload the quest and its timeline. */
+  refreshKey?: number;
   onClose: () => void;
   /** Fired after steps change so the board (columns, HUD) can refetch. */
   onChanged?: (newlyUnlocked?: Achievement[]) => void;
@@ -21,8 +23,12 @@ interface QuestDetailDrawerProps {
 
 const formatDateTime = (iso: string) => format(new Date(iso), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR });
 
-export const QuestDetailDrawer = ({ questId, onClose, onChanged }: QuestDetailDrawerProps) => {
-  const { quest, events, isLoading, error, addStep, toggleStep, removeStep } = useQuestDetail(questId, onChanged);
+export const QuestDetailDrawer = ({ questId, refreshKey = 0, onClose, onChanged }: QuestDetailDrawerProps) => {
+  const { quest, events, isLoading, error, addStep, toggleStep, removeStep } = useQuestDetail(
+    questId,
+    onChanged,
+    refreshKey,
+  );
   const [newStep, setNewStep] = useState('');
   const [autoComplete, setAutoComplete] = useState(true);
 

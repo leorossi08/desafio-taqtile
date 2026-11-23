@@ -5,9 +5,11 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Path, Query, Response, status
 from fastapi.exceptions import RequestValidationError
+from fastapi.responses import StreamingResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from quest_api.db import Player, get_db
+from quest_api.events import sse
 from quest_api.schemas.common import PaginatedResponse
 from quest_api.schemas.quests import (
     QUEST_DIFFICULTIES,
@@ -86,6 +88,16 @@ async def list_quests_route(
 
 
 # Static routes MUST be declared before "/{quest_id}".
+@router.get("/events")
+async def quest_events_stream_route(player: Player = Depends(get_current_player)) -> StreamingResponse:
+    """Server-Sent Events: tells the player's other tabs/devices that something changed so they can refetch."""
+    return StreamingResponse(
+        sse.player_event_stream(player.external_id),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache, no-transform", "X-Accel-Buffering": "no", "Connection": "keep-alive"},
+    )
+
+
 @router.get("/trash", response_model=PaginatedResponse[QuestResponse], response_model_by_alias=True)
 async def list_trash_route(
     player: Player = Depends(get_current_player),

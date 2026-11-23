@@ -26,6 +26,7 @@ interface UseQuestDetailResult {
 export function useQuestDetail(
   questId: string | null,
   onChanged?: (newlyUnlocked?: Achievement[]) => void,
+  refreshKey = 0,
 ): UseQuestDetailResult {
   const [quest, setQuest] = useState<QuestDetail | null>(null);
   const [events, setEvents] = useState<QuestEvent[]>([]);
@@ -67,7 +68,7 @@ export function useQuestDetail(
         }
       });
     return () => controller.abort();
-  }, [questId]);
+  }, [questId, refreshKey]);
 
   const run = useCallback(
     async (action: (id: string) => Promise<QuestDetail | null>, failure: string): Promise<boolean> => {

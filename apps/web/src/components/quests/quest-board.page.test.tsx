@@ -550,7 +550,7 @@ describe('QuestBoardPage', () => {
 
     await user.click(screen.getByRole('button', { name: `Abrir detalhes da missão ${OPEN_QUEST.title}` }));
 
-    expect(vi.mocked(useQuestDetail)).toHaveBeenLastCalledWith('q_1', expect.any(Function));
+    expect(vi.mocked(useQuestDetail)).toHaveBeenLastCalledWith('q_1', expect.any(Function), 0);
   });
 
   it('copies the steps of a duplicated quest into the new one', async () => {

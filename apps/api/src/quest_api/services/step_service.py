@@ -7,6 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from quest_api.db import QuestStep
 from quest_api.errors import NotFoundError, QuestErrors
+from quest_api.events.player_event_bus import event_bus
 from quest_api.schemas.quests import CreateStepRequest, QuestDetailResponse, UpdateStepRequest
 from quest_api.security import generate_external_id
 from quest_api.services import achievement_service, event_service
@@ -45,6 +46,7 @@ async def add_step(
         payload={"stepId": step.external_id, "title": step.title},
     )
     await db.commit()
+    event_bus.publish(player_id, "step.changed", {"questId": quest.external_id})
     return await build_quest_detail(db, quest)
 
 
@@ -92,6 +94,9 @@ async def update_step(
 
     await db.commit()
     await db.refresh(quest)
+    event_bus.publish(player_id, "step.changed", {"questId": quest.external_id})
+    if just_resolved:
+        event_bus.publish(player_id, "quest.updated", {"questId": quest.external_id})
     detail = await build_quest_detail(db, quest)
     if just_resolved:
         detail.newly_unlocked_achievements = await achievement_service.evaluate_achievements(db, player_id)
@@ -110,3 +115,4 @@ async def delete_step(db: AsyncSession, *, player_id: str, quest_id: str, step_i
     )
     await db.delete(step)
     await db.commit()
+    event_bus.publish(player_id, "step.changed", {"questId": quest.external_id})

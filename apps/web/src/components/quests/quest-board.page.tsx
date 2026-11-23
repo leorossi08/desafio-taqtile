@@ -4,6 +4,7 @@ import { Col, Grid } from '@atomic/obj.grid';
 import { PlayerProfileModal } from '@components/auth/player-profile-modal.component';
 import { ShortcutsHelpModal } from '@components/common/shortcuts-help-modal.component';
 import { useOptionalAuth } from '@core/auth/auth.context';
+import { useRealtimeRefresh } from '@core/realtime/realtime.context';
 import { useTheme } from '@core/theme/use-theme';
 import { useToast } from '@core/toast/toast.context';
 import type { Achievement, Quest, QuestInput, QuestStatus, UpdateQuestInput } from '@domain/model/quest.model';
@@ -114,6 +115,13 @@ const QuestBoardPage = () => {
     }
     prevLevelRef.current = playerLevel;
   }, [playerLevel]);
+
+  // Live updates from other tabs/devices: refresh the columns, the HUD and the open detail drawer.
+  const [realtimeTick, setRealtimeTick] = useState(0);
+  useRealtimeRefresh(() => {
+    void refetchAll();
+    setRealtimeTick(tick => tick + 1);
+  });
 
   const announceAchievements = useCallback(
     (unlocked?: Achievement[]) => {
@@ -454,6 +462,7 @@ const QuestBoardPage = () => {
 
       <QuestDetailDrawer
         questId={openQuestId}
+        refreshKey={realtimeTick}
         onClose={() => setOpenQuestId(null)}
         onChanged={unlocked => {
           announceAchievements(unlocked);

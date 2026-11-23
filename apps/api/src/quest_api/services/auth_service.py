@@ -6,6 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from quest_api.db import Player
 from quest_api.errors import AuthErrors, ConflictError, UnauthorizedError
+from quest_api.events.player_event_bus import event_bus
 from quest_api.schemas.auth import (
     AvatarIcon,
     LoginRequest,
@@ -69,4 +70,5 @@ async def update_player_profile(
 
     await db.commit()
     await db.refresh(player)
+    event_bus.publish(player.external_id, "player.updated", {})
     return player
