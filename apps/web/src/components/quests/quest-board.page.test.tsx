@@ -1,7 +1,7 @@
 import { ToastViewport } from '@components/common/toast-viewport.component';
 import { ApiError } from '@core/http/http-client';
 import { ToastProvider } from '@core/toast/toast.context';
-import type { Quest } from '@domain/model/quest.model';
+import type { Achievement, Quest } from '@domain/model/quest.model';
 import { usePlayerProgress } from '@domain/player/use-player-progress.use-case';
 import { copyStepsToQuest, loadStepTitles } from '@domain/quests/duplicate-quest-steps';
 import { useCreateQuest } from '@domain/quests/use-create-quest.use-case';
@@ -12,6 +12,7 @@ import { useRestoreQuest } from '@domain/quests/use-restore-quest.use-case';
 import { useUpdateQuest } from '@domain/quests/use-update-quest.use-case';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import QuestBoardPage from './quest-board.page';
 
@@ -124,14 +125,19 @@ const progressOf = (totalXp: number) => ({
   progressPercent: totalXp % 100,
   countsByStatus: { open: 0, inProgress: 0, resolved: 0 },
   overdueCount: 0,
+  currentStreakDays: 0,
+  longestStreakDays: 0,
+  achievements: [] as Achievement[],
 });
 
-const renderBoard = () =>
+const renderBoard = (initialUrl = '/') =>
   render(
-    <ToastProvider>
-      <QuestBoardPage />
-      <ToastViewport />
-    </ToastProvider>,
+    <MemoryRouter initialEntries={[initialUrl]}>
+      <ToastProvider>
+        <QuestBoardPage />
+        <ToastViewport />
+      </ToastProvider>
+    </MemoryRouter>,
   );
 const createQuest = vi.fn();
 const updateQuest = vi.fn();
@@ -560,5 +566,85 @@ describe('QuestBoardPage', () => {
     await user.click(screen.getByRole('button', { name: 'Publicar missão' }));
 
     expect(copyStepsToQuest).toHaveBeenCalledWith('q_copy', ['Afiar', 'Beber']);
+  });
+
+  it('celebrates newly unlocked achievements with a toast', async () => {
+    const user = userEvent.setup();
+    updateQuest.mockResolvedValue({
+      ...OPEN_QUEST,
+      status: 'in_progress',
+      newlyUnlockedAchievements: [{ code: 'first_blood', title: 'Primeira Vitória', description: 'd', unlocked: true }],
+    });
+    renderBoard();
+
+    await user.click(screen.getByRole('button', { name: 'Aceitar missão' }));
+
+    expect(await screen.findByText('🏆 Conquista desbloqueada: Primeira Vitória!')).toBeInTheDocument();
+  });
+
+  it('shows the streak badge and opens the achievements modal from the HUD', async () => {
+    const user = userEvent.setup();
+    usePlayerProgressMock.mockReturnValue({
+      progress: {
+        ...progressOf(0),
+        currentStreakDays: 3,
+        achievements: [
+          { code: 'first_blood', title: 'Primeira Vitória', description: 'Conclua 1 missão.', unlocked: true },
+          { code: 'streak_7', title: 'Lenda Incansável', description: 'Sete dias.', unlocked: false },
+        ],
+      },
+      error: null,
+      refetch: refetchProgress,
+    });
+    renderBoard();
+
+    expect(screen.getByText('🔥 3 dias')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /Conquistas 1\/2/ }));
+
+    expect(screen.getByText('Primeira Vitória')).toBeInTheDocument();
+    expect(screen.getByText('Lenda Incansável')).toBeInTheDocument();
+    expect(screen.getByText('Desbloqueada')).toBeInTheDocument();
+    expect(screen.getByText('Bloqueada')).toBeInTheDocument();
+  });
+
+  it('restores filters from the URL', () => {
+    renderBoard('/?q=dragao&difficulty=easy,high&tag=ui&due=overdue&sort=xp_desc');
+
+    expect(useQuestBoardColumnsMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        difficulties: ['easy', 'high'],
+        tag: 'ui',
+        dueFilter: 'overdue',
+        sortBy: 'xp_desc',
+      }),
+    );
+    expect(screen.getByLabelText('Buscar missões por título')).toHaveValue('dragao');
+    expect(screen.getByLabelText('Filtrar por prazo')).toHaveValue('overdue');
+    expect(screen.getByLabelText('Ordenar missões')).toHaveValue('xp_desc');
+  });
+
+  it('opens the create modal with N, the trash with T and the help with ?', async () => {
+    const user = userEvent.setup();
+    renderBoard();
+
+    await user.keyboard('t');
+    expect(screen.getByRole('heading', { name: 'Cemitério de Missões' })).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+
+    await user.keyboard('?');
+    expect(screen.getByRole('heading', { name: 'Atalhos de teclado' })).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+
+    await user.keyboard('n');
+    expect(screen.getByRole('heading', { name: 'Nova missão' })).toBeInTheDocument();
+  });
+
+  it('focuses the search input with /', async () => {
+    const user = userEvent.setup();
+    renderBoard();
+
+    await user.keyboard('/');
+
+    expect(screen.getByLabelText('Buscar missões por título')).toHaveFocus();
   });
 });

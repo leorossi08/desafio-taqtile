@@ -117,7 +117,12 @@ describe('createQuest', () => {
         body: JSON.stringify({ title: 'Enfrentar o dragão', description: 'Derrote a besta' }),
       }),
     );
-    expect(result).toEqual({ ...QUEST_RESPONSE, stepsCount: 0, completedStepsCount: 0 });
+    expect(result).toEqual({
+      ...QUEST_RESPONSE,
+      stepsCount: 0,
+      completedStepsCount: 0,
+      newlyUnlockedAchievements: [],
+    });
   });
 
   it('POSTs the input with chosen difficulty as JSON and returns the parsed quest', async () => {
@@ -261,6 +266,9 @@ describe('server-side filters, trash and progress', () => {
       progressPercent: 70,
       countsByStatus: { open: 1, inProgress: 2, resolved: 23 },
       overdueCount: 1,
+      currentStreakDays: 2,
+      longestStreakDays: 5,
+      achievements: [{ code: 'first_blood', title: 'Primeira Vitória', description: 'd', unlocked: true }],
     };
     mockFetchOnce(progress);
 

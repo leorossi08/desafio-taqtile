@@ -23,7 +23,7 @@ from quest_api.schemas.quests import (
     UpdateQuestRequest,
 )
 from quest_api.security import generate_external_id
-from quest_api.services import event_service
+from quest_api.services import achievement_service, event_service
 
 XP_REWARD_BY_DIFFICULTY: dict[QuestDifficulty, int] = {
     "easy": 10,
@@ -356,6 +356,7 @@ async def update_quest(
 
     fields_set = payload.model_fields_set
     changed_fields: list[str] = []
+    just_resolved = False
     if "title" in fields_set and payload.title is not None and payload.title != quest.title:
         quest.title = payload.title
         changed_fields.append("title")
@@ -381,6 +382,7 @@ async def update_quest(
             )
         if payload.status == "resolved" and previous_status != "resolved":
             quest.resolved_at = datetime.now(UTC)
+            just_resolved = True
         elif payload.status != "resolved" and previous_status == "resolved":
             quest.resolved_at = None
 
@@ -401,7 +403,10 @@ async def update_quest(
     quest.updated_at = datetime.now(UTC)
     await db.commit()
     await db.refresh(quest)
-    return await build_quest_response(db, quest)
+    response = await build_quest_response(db, quest)
+    if just_resolved:
+        response.newly_unlocked_achievements = await achievement_service.evaluate_achievements(db, player_id)
+    return response
 
 
 async def delete_quest(db: AsyncSession, *, player_id: str, quest_id: str) -> None:

@@ -14,6 +14,9 @@ const PROGRESS = {
   progressPercent: 70,
   countsByStatus: { open: 1, inProgress: 2, resolved: 23 },
   overdueCount: 1,
+  currentStreakDays: 2,
+  longestStreakDays: 4,
+  achievements: [],
 };
 
 beforeEach(() => {

@@ -31,6 +31,14 @@ def _clean_tags(value: object) -> object:
     return cleaned
 
 
+class AchievementResponse(CamelModel):
+    code: str
+    title: str
+    description: str
+    unlocked: bool = True
+    unlocked_at: datetime | None = None
+
+
 class QuestResponse(CamelModel):
     id: str
     title: str
@@ -43,6 +51,8 @@ class QuestResponse(CamelModel):
     created_at: datetime
     steps_count: int = 0
     completed_steps_count: int = 0
+    # Only populated by mutations that resolve a quest (for the celebration toast).
+    newly_unlocked_achievements: list[AchievementResponse] = Field(default_factory=list)
 
 
 class CreateQuestRequest(CamelModel):
@@ -104,6 +114,9 @@ class PlayerProgressResponse(CamelModel):
     progress_percent: int
     counts_by_status: CountsByStatus
     overdue_count: int
+    current_streak_days: int = 0
+    longest_streak_days: int = 0
+    achievements: list[AchievementResponse] = Field(default_factory=list)
 
 
 class QuestStepResponse(CamelModel):

@@ -6,7 +6,7 @@ import {
   listQuestEvents,
   updateQuestStep,
 } from '@data/quests/quests.datasource';
-import type { QuestDetail, QuestEvent } from '@domain/model/quest.model';
+import type { Achievement, QuestDetail, QuestEvent } from '@domain/model/quest.model';
 import { useCallback, useEffect, useState } from 'react';
 
 interface UseQuestDetailResult {
@@ -23,7 +23,10 @@ interface UseQuestDetailResult {
  * Loads the full quest (with steps) and its timeline while `questId` is set.
  * `onChanged` fires after every successful mutation so the board can refetch.
  */
-export function useQuestDetail(questId: string | null, onChanged?: () => void): UseQuestDetailResult {
+export function useQuestDetail(
+  questId: string | null,
+  onChanged?: (newlyUnlocked?: Achievement[]) => void,
+): UseQuestDetailResult {
   const [quest, setQuest] = useState<QuestDetail | null>(null);
   const [events, setEvents] = useState<QuestEvent[]>([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -74,13 +77,15 @@ export function useQuestDetail(questId: string | null, onChanged?: () => void): 
       setError(null);
       try {
         const updated = await action(questId);
+        let unlocked: Achievement[] | undefined;
         if (updated) {
           setQuest(updated);
+          unlocked = updated.newlyUnlockedAchievements;
         } else {
           setQuest(await getQuest(questId));
         }
         void reloadEvents(questId);
-        onChanged?.();
+        onChanged?.(unlocked);
         return true;
       } catch (err) {
         setError(err instanceof ApiError ? err : new ApiError(failure));

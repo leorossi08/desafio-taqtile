@@ -7,6 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from quest_api.db import Quest
 from quest_api.schemas.quests import CountsByStatus, PlayerProgressResponse
+from quest_api.services.achievement_service import compute_streaks, list_achievements, resolved_days
 from quest_api.services.quest_service import XP_REWARD_BY_DIFFICULTY
 
 XP_PER_LEVEL = 100
@@ -37,6 +38,7 @@ async def get_player_progress(db: AsyncSession, *, player_id: str) -> PlayerProg
         )
     ).scalar_one()
 
+    current_streak, longest_streak = compute_streaks(await resolved_days(db, player_id), datetime.now(UTC).date())
     current_level_xp = total_xp % XP_PER_LEVEL
     return PlayerProgressResponse(
         total_xp=total_xp,
@@ -49,4 +51,7 @@ async def get_player_progress(db: AsyncSession, *, player_id: str) -> PlayerProg
             resolved=counts.get("resolved", 0),
         ),
         overdue_count=overdue_count,
+        current_streak_days=current_streak,
+        longest_streak_days=longest_streak,
+        achievements=await list_achievements(db, player_id),
     )

@@ -143,3 +143,16 @@ class QuestEvent(Base):
         JSONB, nullable=False, default=dict, server_default=text("'{}'::jsonb")
     )
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
+
+
+class PlayerAchievement(Base):
+    __tablename__ = "player_achievements"
+    __table_args__ = (PrimaryKeyConstraint("player_id", "code", name="player_achievements_pkey"),)
+
+    player_id: Mapped[str] = mapped_column(
+        Text,
+        ForeignKey("players.external_id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    code: Mapped[str] = mapped_column(String(50), nullable=False)
+    unlocked_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)

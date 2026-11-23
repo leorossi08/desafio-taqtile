@@ -9,7 +9,7 @@ from quest_api.db import QuestStep
 from quest_api.errors import NotFoundError, QuestErrors
 from quest_api.schemas.quests import CreateStepRequest, QuestDetailResponse, UpdateStepRequest
 from quest_api.security import generate_external_id
-from quest_api.services import event_service
+from quest_api.services import achievement_service, event_service
 from quest_api.services.quest_service import build_quest_detail, get_active_quest
 
 
@@ -51,6 +51,7 @@ async def add_step(
 async def update_step(
     db: AsyncSession, *, player_id: str, quest_id: str, step_id: str, payload: UpdateStepRequest
 ) -> QuestDetailResponse:
+    just_resolved = False
     quest = await get_active_quest(db, player_id=player_id, quest_id=quest_id)
     step = await _get_step(db, quest_id=quest.external_id, step_id=step_id)
     fields_set = payload.model_fields_set
@@ -87,10 +88,14 @@ async def update_step(
                     type=event_service.STATUS_CHANGED,
                     payload={"from": previous_status, "to": "resolved", "auto": True},
                 )
+                just_resolved = True
 
     await db.commit()
     await db.refresh(quest)
-    return await build_quest_detail(db, quest)
+    detail = await build_quest_detail(db, quest)
+    if just_resolved:
+        detail.newly_unlocked_achievements = await achievement_service.evaluate_achievements(db, player_id)
+    return detail
 
 
 async def delete_step(db: AsyncSession, *, player_id: str, quest_id: str, step_id: str) -> None:

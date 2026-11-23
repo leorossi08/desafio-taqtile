@@ -19,5 +19,6 @@
 @import "./_board-controls.css" layer(components);
 @import "./_markdown.css" layer(components);
 @import "./_quest-detail.css" layer(components);
+@import "./_achievements.css" layer(components);
 
 @custom-variant dark (&:where(.dark, .dark *));

@@ -1,4 +1,5 @@
 import type {
+  Achievement,
   PageInfo,
   Paginated,
   PlayerProgress,
@@ -12,6 +13,14 @@ import { type ZodType, z } from 'zod';
 export const questStatusSchema = z.enum(['open', 'in_progress', 'resolved']);
 export const questDifficultySchema = z.enum(['easy', 'normal', 'high']);
 
+export const achievementSchema = z.object({
+  code: z.string(),
+  title: z.string(),
+  description: z.string(),
+  unlocked: z.boolean(),
+  unlockedAt: z.string().nullable().optional(),
+}) satisfies ZodType<Achievement>;
+
 export const questSchema = z.object({
   id: z.string(),
   title: z.string(),
@@ -24,6 +33,7 @@ export const questSchema = z.object({
   createdAt: z.string(),
   stepsCount: z.number().default(0),
   completedStepsCount: z.number().default(0),
+  newlyUnlockedAchievements: z.array(achievementSchema).default([]),
 }) satisfies ZodType<Quest>;
 
 const pageInfoSchema = z.object({
@@ -46,6 +56,9 @@ export const playerProgressSchema = z.object({
   progressPercent: z.number(),
   countsByStatus: z.object({ open: z.number(), inProgress: z.number(), resolved: z.number() }),
   overdueCount: z.number(),
+  currentStreakDays: z.number().default(0),
+  longestStreakDays: z.number().default(0),
+  achievements: z.array(achievementSchema).default([]),
 }) satisfies ZodType<PlayerProgress>;
 
 export const questStepSchema = z.object({

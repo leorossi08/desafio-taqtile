@@ -1,6 +1,14 @@
 export type QuestStatus = 'open' | 'in_progress' | 'resolved';
 export type QuestDifficulty = 'easy' | 'normal' | 'high';
 
+export interface Achievement {
+  code: string;
+  title: string;
+  description: string;
+  unlocked: boolean;
+  unlockedAt?: string | null;
+}
+
 export interface Quest {
   id: string;
   title: string;
@@ -13,6 +21,8 @@ export interface Quest {
   createdAt: string;
   stepsCount?: number;
   completedStepsCount?: number;
+  /** Only filled by mutations that resolve a quest. */
+  newlyUnlockedAchievements?: Achievement[];
 }
 
 export interface QuestStep {
@@ -75,4 +85,7 @@ export interface PlayerProgress {
   progressPercent: number;
   countsByStatus: Record<'open' | 'inProgress' | 'resolved', number>;
   overdueCount: number;
+  currentStreakDays: number;
+  longestStreakDays: number;
+  achievements: Achievement[];
 }

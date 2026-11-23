@@ -4,6 +4,7 @@ import { TextInput } from '@atomic/atm.text-input';
 import { H1 } from '@atomic/atm.typography';
 import { Col, Row } from '@atomic/obj.grid';
 import type { DueFilter, QuestDifficulty, QuestSortBy } from '@domain/model/quest.model';
+import type * as React from 'react';
 import { RiDeleteBinLine, RiMoonLine, RiSunLine } from 'react-icons/ri';
 import { style } from './quest-board-header.component.style';
 import { DUE_FILTER_OPTIONS, QUEST_DIFFICULTY_LABEL, SORT_OPTIONS } from './quest-presentation';
@@ -19,6 +20,8 @@ interface QuestBoardHeaderProps {
   dueFilter?: DueFilter;
   onDueFilterChange?: (filter: DueFilter) => void;
   onTrashClick?: () => void;
+  onHelpClick?: () => void;
+  searchInputRef?: React.Ref<HTMLInputElement>;
   availableTags?: string[];
   selectedTag?: string;
   onTagChange?: (tag: string) => void;
@@ -37,6 +40,8 @@ export const QuestBoardHeader = ({
   dueFilter = 'all',
   onDueFilterChange,
   onTrashClick,
+  onHelpClick,
+  searchInputRef,
   availableTags = [],
   selectedTag = '',
   onTagChange,
@@ -133,12 +138,22 @@ export const QuestBoardHeader = ({
         {onSearchChange && (
           <div className={classes.searchWrapper()}>
             <TextInput
+              ref={searchInputRef}
               placeholder="Buscar missões..."
               value={searchValue}
               onChange={e => onSearchChange(typeof e === 'string' ? e : e.target.value)}
               aria-label="Buscar missões por título"
             />
           </div>
+        )}
+        {onHelpClick && (
+          <button
+            type="button"
+            onClick={onHelpClick}
+            aria-label="Atalhos de teclado"
+            className={classes.themeToggleButton()}>
+            ?
+          </button>
         )}
         {onTrashClick && (
           <button type="button" onClick={onTrashClick} className="qb-header-button">

@@ -1,17 +1,30 @@
 import { PlayerAvatarIcon } from '@components/auth/avatar-icons';
 import type { Player } from '@domain/model/player.model';
+import type { Achievement } from '@domain/model/quest.model';
+import { useState } from 'react';
 import { RiEditLine, RiLogoutBoxRLine } from 'react-icons/ri';
+import { AchievementsModal } from './achievements-modal.component';
 import { style } from './quest-player-hud.component.style';
 import { getLevelTitle, progressFromTotalXp } from './quest-presentation';
 
 interface QuestPlayerHudProps {
   progress?: { level: number; currentLevelXp: number; progressPercent: number } | null;
   player?: Player | null;
+  streakDays?: number;
+  achievements?: Achievement[];
   onEditProfile?: () => void;
   onLogout?: () => void;
 }
 
-export const QuestPlayerHud = ({ progress, player, onEditProfile, onLogout }: QuestPlayerHudProps) => {
+export const QuestPlayerHud = ({
+  progress,
+  player,
+  streakDays = 0,
+  achievements = [],
+  onEditProfile,
+  onLogout,
+}: QuestPlayerHudProps) => {
+  const [isAchievementsOpen, setIsAchievementsOpen] = useState(false);
   const { level, currentLevelXp, progressPercent } = progress ?? progressFromTotalXp(0);
   const title = getLevelTitle(level);
   const classes = style();
@@ -49,6 +62,19 @@ export const QuestPlayerHud = ({ progress, player, onEditProfile, onLogout }: Qu
         </div>
       </div>
 
+      <div className="qb-hud-badges">
+        {streakDays > 0 && (
+          <span className="qb-streak" title="Dias seguidos concluindo missões">
+            🔥 {streakDays} {streakDays === 1 ? 'dia' : 'dias'}
+          </span>
+        )}
+        {achievements.length > 0 && (
+          <button type="button" onClick={() => setIsAchievementsOpen(true)} className={classes.actionButton()}>
+            🏆 Conquistas {achievements.filter(a => a.unlocked).length}/{achievements.length}
+          </button>
+        )}
+      </div>
+
       {(onEditProfile || onLogout) && (
         <div className={classes.actions()}>
           {onEditProfile && (
@@ -65,6 +91,12 @@ export const QuestPlayerHud = ({ progress, player, onEditProfile, onLogout }: Qu
           )}
         </div>
       )}
+
+      <AchievementsModal
+        opened={isAchievementsOpen}
+        onClose={() => setIsAchievementsOpen(false)}
+        achievements={achievements}
+      />
     </div>
   );
 };

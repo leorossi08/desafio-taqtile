@@ -25,14 +25,18 @@ async def test_progress_requires_authentication(client: AsyncClient) -> None:
 async def test_progress_empty_player(auth_client: AsyncClient) -> None:
     response = await auth_client.get("/api/v1/player/progress")
     assert response.status_code == 200
-    assert response.json() == {
+    body = response.json()
+    assert {k: v for k, v in body.items() if k != "achievements"} == {
         "totalXp": 0,
         "level": 1,
         "currentLevelXp": 0,
         "progressPercent": 0,
         "countsByStatus": {"open": 0, "inProgress": 0, "resolved": 0},
         "overdueCount": 0,
+        "currentStreakDays": 0,
+        "longestStreakDays": 0,
     }
+    assert len(body["achievements"]) == 6
 
 
 async def test_progress_covers_all_quests_beyond_one_page_and_ignores_deleted(auth_client: AsyncClient) -> None:

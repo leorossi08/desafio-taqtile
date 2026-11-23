@@ -2,18 +2,11 @@ import { Button } from '@atomic/atm.button';
 import { Body } from '@atomic/atm.typography';
 import { Col, Grid } from '@atomic/obj.grid';
 import { PlayerProfileModal } from '@components/auth/player-profile-modal.component';
+import { ShortcutsHelpModal } from '@components/common/shortcuts-help-modal.component';
 import { useOptionalAuth } from '@core/auth/auth.context';
 import { useTheme } from '@core/theme/use-theme';
 import { useToast } from '@core/toast/toast.context';
-import type {
-  DueFilter,
-  Quest,
-  QuestDifficulty,
-  QuestInput,
-  QuestSortBy,
-  QuestStatus,
-  UpdateQuestInput,
-} from '@domain/model/quest.model';
+import type { Achievement, Quest, QuestInput, QuestStatus, UpdateQuestInput } from '@domain/model/quest.model';
 import { usePlayerProgress } from '@domain/player/use-player-progress.use-case';
 import { copyStepsToQuest, loadStepTitles } from '@domain/quests/duplicate-quest-steps';
 import { useCreateQuest } from '@domain/quests/use-create-quest.use-case';
@@ -40,39 +33,35 @@ import {
   questXpDelta,
 } from './quest-presentation';
 import { QuestTrashDrawer } from './quest-trash-drawer.component';
+import { useBoardShortcuts } from './use-board-shortcuts';
+import { useBoardUrlFilters } from './use-board-url-filters';
 
 const QuestBoardPage = () => {
   const auth = useOptionalAuth();
   const { isDark, toggleTheme } = useTheme();
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
-  const [searchTerm, setSearchTerm] = useState('');
-  const [debouncedSearch, setDebouncedSearch] = useState('');
-  const [selectedDifficulties, setSelectedDifficulties] = useState<QuestDifficulty[]>([]);
-  const [selectedTag, setSelectedTag] = useState<string>('');
-  const [sortBy, setSortBy] = useState<QuestSortBy>('created_desc');
-  const [dueFilter, setDueFilter] = useState<DueFilter>('all');
+  const filters = useBoardUrlFilters();
+  const [debouncedSearch, setDebouncedSearch] = useState(filters.search);
+  const searchInputRef = useRef<HTMLInputElement>(null);
   const [isTrashOpen, setIsTrashOpen] = useState(false);
   const [openQuestId, setOpenQuestId] = useState<string | null>(null);
   const [clonedStepTitles, setClonedStepTitles] = useState<string[]>([]);
+  const [isShortcutsOpen, setIsShortcutsOpen] = useState(false);
   const [liveAnnouncement, setLiveAnnouncement] = useState('');
-
-  const handleDifficultyToggle = (diff: QuestDifficulty) => {
-    setSelectedDifficulties(prev => (prev.includes(diff) ? prev.filter(d => d !== diff) : [...prev, diff]));
-  };
 
   useEffect(() => {
     const timer = setTimeout(() => {
-      setDebouncedSearch(searchTerm);
+      setDebouncedSearch(filters.search);
     }, 300);
     return () => clearTimeout(timer);
-  }, [searchTerm]);
+  }, [filters.search]);
 
   const { columns, isLoading, error, refetch, loadMore } = useQuestBoardColumns({
     search: debouncedSearch,
-    difficulties: selectedDifficulties,
-    tag: selectedTag || undefined,
-    dueFilter,
-    sortBy,
+    difficulties: filters.difficulties,
+    tag: filters.tag || undefined,
+    dueFilter: filters.dueFilter,
+    sortBy: filters.sortBy,
   });
   const { progress, refetch: refetchProgress } = usePlayerProgress();
   const { showToast } = useToast();
@@ -126,6 +115,15 @@ const QuestBoardPage = () => {
     prevLevelRef.current = playerLevel;
   }, [playerLevel]);
 
+  const announceAchievements = useCallback(
+    (unlocked?: Achievement[]) => {
+      for (const achievement of unlocked ?? []) {
+        showToast({ message: `🏆 Conquista desbloqueada: ${achievement.title}!`, durationMs: 8000 });
+      }
+    },
+    [showToast],
+  );
+
   const clearMove = (questId: string) =>
     setMoves(prev => {
       const { [questId]: _removed, ...rest } = prev;
@@ -157,6 +155,7 @@ const QuestBoardPage = () => {
         rollback();
       } else {
         setLiveAnnouncement(`Missão "${quest.title}" movida para ${STATUS_COLUMN_TITLE[targetStatus]}.`);
+        announceAchievements(updated.newlyUnlockedAchievements);
         // Keep the optimistic position until the server state (columns + progress) has caught up.
         await refetchAll();
         clearMove(questId);
@@ -298,6 +297,14 @@ const QuestBoardPage = () => {
     return success;
   };
 
+  useBoardShortcuts({
+    onNewQuest: () => setIsCreateModalOpen(true),
+    onFocusSearch: () => searchInputRef.current?.focus(),
+    onTrash: () => setIsTrashOpen(true),
+    onHelp: () => setIsShortcutsOpen(true),
+    onEscape: () => filters.setSearch(''),
+  });
+
   const classes = style();
 
   return (
@@ -305,18 +312,20 @@ const QuestBoardPage = () => {
       <Col sm={12} className={classes.section()}>
         <QuestBoardHeader
           onCreateClick={() => setIsCreateModalOpen(true)}
-          searchValue={searchTerm}
-          onSearchChange={setSearchTerm}
-          selectedDifficulties={selectedDifficulties}
-          onDifficultyToggle={handleDifficultyToggle}
-          sortBy={sortBy}
-          onSortChange={setSortBy}
-          dueFilter={dueFilter}
-          onDueFilterChange={setDueFilter}
+          searchValue={filters.search}
+          onSearchChange={filters.setSearch}
+          searchInputRef={searchInputRef}
+          selectedDifficulties={filters.difficulties}
+          onDifficultyToggle={filters.toggleDifficulty}
+          sortBy={filters.sortBy}
+          onSortChange={filters.setSortBy}
+          dueFilter={filters.dueFilter}
+          onDueFilterChange={filters.setDueFilter}
           onTrashClick={() => setIsTrashOpen(true)}
+          onHelpClick={() => setIsShortcutsOpen(true)}
           availableTags={availableTags}
-          selectedTag={selectedTag}
-          onTagChange={setSelectedTag}
+          selectedTag={filters.tag}
+          onTagChange={filters.setTag}
           isDark={isDark}
           onToggleTheme={toggleTheme}
         />
@@ -325,6 +334,8 @@ const QuestBoardPage = () => {
       <Col sm={12} className={classes.section()}>
         <QuestPlayerHud
           progress={displayProgress}
+          streakDays={progress?.currentStreakDays}
+          achievements={progress?.achievements}
           player={auth?.player}
           onEditProfile={auth?.player ? () => setIsProfileModalOpen(true) : undefined}
           onLogout={auth?.player ? () => void auth.logout() : undefined}
@@ -439,10 +450,15 @@ const QuestBoardPage = () => {
         errorMessage={deleteError?.message}
       />
 
+      <ShortcutsHelpModal opened={isShortcutsOpen} onClose={() => setIsShortcutsOpen(false)} />
+
       <QuestDetailDrawer
         questId={openQuestId}
         onClose={() => setOpenQuestId(null)}
-        onChanged={() => void refetchAll()}
+        onChanged={unlocked => {
+          announceAchievements(unlocked);
+          void refetchAll();
+        }}
       />
 
       <QuestTrashDrawer

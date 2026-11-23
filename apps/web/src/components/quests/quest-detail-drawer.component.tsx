@@ -1,4 +1,5 @@
 import { SafeMarkdown } from '@components/common/safe-markdown.component';
+import type { Achievement } from '@domain/model/quest.model';
 import { useQuestDetail } from '@domain/quests/use-quest-detail.use-case';
 import * as Dialog from '@radix-ui/react-dialog';
 import { format } from 'date-fns';
@@ -15,7 +16,7 @@ interface QuestDetailDrawerProps {
   questId: string | null;
   onClose: () => void;
   /** Fired after steps change so the board (columns, HUD) can refetch. */
-  onChanged?: () => void;
+  onChanged?: (newlyUnlocked?: Achievement[]) => void;
 }
 
 const formatDateTime = (iso: string) => format(new Date(iso), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR });

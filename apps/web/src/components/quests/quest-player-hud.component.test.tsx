@@ -63,4 +63,40 @@ describe('QuestPlayerHud', () => {
     await user.click(screen.getByRole('button', { name: 'Sair da conta' }));
     expect(onLogout).toHaveBeenCalledTimes(1);
   });
+
+  it('shows the streak badge only when there is a streak', () => {
+    const { rerender } = render(<QuestPlayerHud progress={progressOf(0)} streakDays={0} />);
+    expect(screen.queryByText(/🔥/)).not.toBeInTheDocument();
+
+    rerender(<QuestPlayerHud progress={progressOf(0)} streakDays={1} />);
+    expect(screen.getByText('🔥 1 dia')).toBeInTheDocument();
+
+    rerender(<QuestPlayerHud progress={progressOf(0)} streakDays={5} />);
+    expect(screen.getByText('🔥 5 dias')).toBeInTheDocument();
+  });
+
+  it('lists unlocked and locked achievements in a modal', async () => {
+    const user = userEvent.setup();
+    render(
+      <QuestPlayerHud
+        progress={progressOf(0)}
+        achievements={[
+          { code: 'first_blood', title: 'Primeira Vitória', description: 'Conclua 1 missão.', unlocked: true },
+          { code: 'dragon_slayer', title: 'Caçador de Dragões', description: '5 difíceis.', unlocked: false },
+        ]}
+      />,
+    );
+
+    await user.click(screen.getByRole('button', { name: /Conquistas 1\/2/ }));
+
+    expect(screen.getByText('1 de 2 conquistas desbloqueadas')).toBeInTheDocument();
+    expect(screen.getByText('Primeira Vitória')).toBeInTheDocument();
+    expect(screen.getByText('Caçador de Dragões')).toBeInTheDocument();
+  });
+
+  it('hides the achievements button when none are provided', () => {
+    render(<QuestPlayerHud progress={progressOf(0)} />);
+
+    expect(screen.queryByRole('button', { name: /Conquistas/ })).not.toBeInTheDocument();
+  });
 });
