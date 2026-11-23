@@ -1,5 +1,6 @@
 import { CreateQuestModal } from '@components/quests/create-quest-modal.component';
 import { QuestDetailDrawer } from '@components/quests/quest-detail-drawer.component';
+import { isoToBrTime } from '@components/quests/quest-presentation';
 import { useBoardShortcuts } from '@components/quests/use-board-shortcuts';
 import { useOptionalPomodoro } from '@core/pomodoro/pomodoro.context';
 import { useRealtimeRefresh } from '@core/realtime/realtime.context';
@@ -29,7 +30,8 @@ const WEEK_OPTIONS = { weekStartsOn: 0 } as const;
 
 const dayKey = (day: Date) => format(day, 'yyyy-MM-dd');
 /** Due dates are stored as end of day UTC, matching how the rest of the app formats them. */
-const dueDateForDay = (day: Date) => `${dayKey(day)}T23:59:59.000Z`;
+const dueDateForDay = (day: Date, time = '') =>
+  time ? `${dayKey(day)}T${time}:00.000Z` : `${dayKey(day)}T23:59:59.000Z`;
 
 const CalendarPage = () => {
   const [cursor, setCursor] = useState(() => startOfMonth(new Date()));
@@ -152,9 +154,11 @@ const CalendarPage = () => {
                 isCurrentMonth={isSameMonth(day, cursor)}
                 isToday={isToday(day)}
                 quests={questsByDay.get(dayKey(day)) ?? []}
-                onDropQuest={(questId, target) =>
-                  void handleMove(questId, dueDateForDay(target), `movida para ${format(target, 'dd/MM/yyyy')}`)
-                }
+                onDropQuest={(questId, target) => {
+                  // Keep the time of day of quests that already had one; others (or "Sem prazo") end at 23:59:59.
+                  const time = isoToBrTime(scheduled.find(quest => quest.id === questId)?.dueDate);
+                  void handleMove(questId, dueDateForDay(target, time), `movida para ${format(target, 'dd/MM/yyyy')}`);
+                }}
                 onOpenQuest={quest => setOpenQuestId(quest.id)}
                 onAddQuest={target => {
                   setCreateDay(target);

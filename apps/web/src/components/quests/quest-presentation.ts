@@ -46,9 +46,59 @@ export function isQuestOverdue(quest: { dueDate?: string | null; status: QuestSt
   return new Date(quest.dueDate).getTime() < Date.now();
 }
 
-export function formatQuestDueDate(dueDate: string): string {
+export type DueLocale = 'pt-BR' | 'en-US';
+
+const END_OF_DAY_TIME = '23:59:59';
+const MIDNIGHT_TIME = '00:00:00';
+
+/**
+ * Due dates are stored as UTC instants. A date-only due date is saved as end of day (T23:59:59); quests created before
+ * time support may also sit at midnight (T00:00:00). Both mean "no specific time".
+ */
+export function hasExplicitDueTime(iso?: string | null): boolean {
+  if (!iso) {
+    return false;
+  }
+  const match = iso.match(/^\d{4}-\d{2}-\d{2}T(\d{2}:\d{2}:\d{2})/);
+  if (!match) {
+    return false;
+  }
+  return match[1] !== END_OF_DAY_TIME && match[1] !== MIDNIGHT_TIME;
+}
+
+/** `HH:mm` (UTC) of an explicit due time, or '' when the quest only has a date. */
+export function isoToBrTime(iso?: string | null): string {
+  if (!iso || !hasExplicitDueTime(iso)) {
+    return '';
+  }
+  return iso.slice(11, 16);
+}
+
+/** Progressive `HH:mm` mask: "1430" -> "14:30". */
+export function formatTimeInputMask(raw: string): string {
+  const digits = raw.replace(/\D/g, '').slice(0, 4);
+  if (digits.length <= 2) {
+    return digits;
+  }
+  return `${digits.slice(0, 2)}:${digits.slice(2)}`;
+}
+
+export function isValidTime(hhmm: string): boolean {
+  const match = hhmm.match(/^(\d{2}):(\d{2})$/);
+  if (!match) {
+    return false;
+  }
+  return Number(match[1]) <= 23 && Number(match[2]) <= 59;
+}
+
+export function formatQuestDueDate(dueDate: string, locale: DueLocale = 'pt-BR'): string {
   const date = new Date(dueDate);
-  return `Prazo: ${date.toLocaleDateString('pt-BR', { timeZone: 'UTC' })}`;
+  const day = date.toLocaleDateString(locale, { timeZone: 'UTC', year: 'numeric', month: '2-digit', day: '2-digit' });
+  const prefix = locale === 'en-US' ? 'Due' : 'Prazo';
+  if (!hasExplicitDueTime(dueDate)) {
+    return `${prefix}: ${day}`;
+  }
+  return `${prefix}: ${day} ${locale === 'en-US' ? 'at' : 'às'} ${isoToBrTime(dueDate)}`;
 }
 
 export const XP_PER_LEVEL = 100;
@@ -127,7 +177,8 @@ export function isoToBrDate(iso?: string | null): string {
   return `${match[3]}/${match[2]}/${match[1]}`;
 }
 
-export function brDateToIsoEndOfDay(brDate: string): string | null {
+/** `brTime` (HH:mm) is optional; without it the due date is the end of the day (T23:59:59). */
+export function brDateToIsoEndOfDay(brDate: string, brTime?: string): string | null {
   const match = brDate.trim().match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
   if (!match) {
     return null;
@@ -138,7 +189,12 @@ export function brDateToIsoEndOfDay(brDate: string): string | null {
   if (year < 1900 || month < 1 || month > 12 || day < 1 || day > 31) {
     return null;
   }
-  const date = new Date(Date.UTC(year, month - 1, day, 23, 59, 59));
+  const time = brTime?.trim() ?? '';
+  if (time && !isValidTime(time)) {
+    return null;
+  }
+  const [hours, minutes] = time ? time.split(':').map(Number) : [23, 59];
+  const date = new Date(Date.UTC(year, month - 1, day, hours, minutes, time ? 0 : 59));
   if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) {
     return null;
   }

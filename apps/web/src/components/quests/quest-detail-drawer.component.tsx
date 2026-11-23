@@ -4,13 +4,19 @@ import { useQuestDetail } from '@domain/quests/use-quest-detail.use-case';
 import * as Dialog from '@radix-ui/react-dialog';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale/pt-BR';
-import { type FormEvent, useState } from 'react';
+import { type FormEvent, useEffect, useState } from 'react';
+import { QuestDateInput } from './quest-date-input.component';
 import {
   QUEST_DIFFICULTY_LABEL,
   STATUS_COLUMN_TITLE,
   describeQuestEvent,
+  brDateToIsoEndOfDay,
   formatQuestDueDate,
+  isValidTime,
+  isoToBrDate,
+  isoToBrTime,
 } from './quest-presentation';
+import { QuestTimeInput } from './quest-time-input.component';
 
 interface QuestDetailDrawerProps {
   questId: string | null;
@@ -26,13 +32,51 @@ interface QuestDetailDrawerProps {
 const formatDateTime = (iso: string) => format(new Date(iso), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR });
 
 export const QuestDetailDrawer = ({ questId, refreshKey = 0, onFocus, onClose, onChanged }: QuestDetailDrawerProps) => {
-  const { quest, events, isLoading, error, addStep, toggleStep, removeStep } = useQuestDetail(
+  const { quest, events, isLoading, error, addStep, toggleStep, removeStep, updateDueDate } = useQuestDetail(
     questId,
     onChanged,
     refreshKey,
   );
   const [newStep, setNewStep] = useState('');
   const [autoComplete, setAutoComplete] = useState(true);
+  const [dueDateText, setDueDateText] = useState('');
+  const [dueTimeText, setDueTimeText] = useState('');
+  const [dueError, setDueError] = useState<string | null>(null);
+
+  // Keep the quick-edit fields in sync with the quest (opening another quest, realtime refresh, saves).
+  const savedDueDate = quest?.dueDate ?? null;
+  useEffect(() => {
+    setDueDateText(isoToBrDate(savedDueDate));
+    setDueTimeText(isoToBrTime(savedDueDate));
+    setDueError(null);
+  }, [savedDueDate, quest?.id]);
+
+  const handleSaveDue = async (event: FormEvent) => {
+    event.preventDefault();
+    const date = dueDateText.trim();
+    const time = dueTimeText.trim();
+    if (!date && !time) {
+      return;
+    }
+    if (!date || brDateToIsoEndOfDay(date) === null) {
+      setDueError('Informe uma data válida no formato dd/mm/aaaa.');
+      return;
+    }
+    if (time && !isValidTime(time)) {
+      setDueError('Informe um horário válido no formato hh:mm.');
+      return;
+    }
+    setDueError(null);
+    await updateDueDate(brDateToIsoEndOfDay(date, time));
+  };
+
+  const handleClearDue = async () => {
+    setDueError(null);
+    if (await updateDueDate(null)) {
+      setDueDateText('');
+      setDueTimeText('');
+    }
+  };
 
   const handleAddStep = async (event: FormEvent) => {
     event.preventDefault();
@@ -105,6 +149,43 @@ export const QuestDetailDrawer = ({ questId, refreshKey = 0, onFocus, onClose, o
                     <div>Criada em {formatDateTime(quest.createdAt)}</div>
                     {quest.dueDate && <div>{formatQuestDueDate(quest.dueDate)}</div>}
                   </dl>
+                  <form className="qb-detail__due" onSubmit={e => void handleSaveDue(e)} noValidate>
+                    <div className="qb-detail__due-fields">
+                      <div className="qb-detail__due-field">
+                        <QuestDateInput
+                          id="detail-due-date"
+                          ariaLabel="Prazo da missão"
+                          value={dueDateText}
+                          onChange={setDueDateText}
+                          invalid={Boolean(dueError)}
+                        />
+                      </div>
+                      <div className="qb-detail__due-field qb-detail__due-field--time">
+                        <QuestTimeInput
+                          id="detail-due-time"
+                          ariaLabel="Horário do prazo da missão"
+                          value={dueTimeText}
+                          onChange={setDueTimeText}
+                          invalid={Boolean(dueError)}
+                        />
+                      </div>
+                    </div>
+                    {dueError && (
+                      <p role="alert" className="qb-drawer__error">
+                        {dueError}
+                      </p>
+                    )}
+                    <div className="qb-detail__due-actions">
+                      <button type="submit" className="qb-btn">
+                        Salvar prazo
+                      </button>
+                      {quest.dueDate && (
+                        <button type="button" className="qb-btn qb-btn--danger" onClick={() => void handleClearDue()}>
+                          Limpar prazo
+                        </button>
+                      )}
+                    </div>
+                  </form>
                 </section>
 
                 <section aria-labelledby="qb-steps-title">

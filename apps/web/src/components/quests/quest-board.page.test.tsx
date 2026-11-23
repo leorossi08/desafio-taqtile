@@ -35,6 +35,7 @@ vi.mock('@domain/quests/use-quest-detail.use-case', () => ({
     addStep: vi.fn(),
     toggleStep: vi.fn(),
     removeStep: vi.fn(),
+    updateDueDate: vi.fn(),
   })),
 }));
 

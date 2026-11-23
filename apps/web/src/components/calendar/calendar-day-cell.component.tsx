@@ -1,3 +1,4 @@
+import { hasExplicitDueTime, isoToBrTime } from '@components/quests/quest-presentation';
 import type { Quest } from '@domain/model/quest.model';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale/pt-BR';
@@ -78,12 +79,13 @@ export const CalendarDayCell = ({
               draggable
               className={`qb-calendar__chip qb-calendar__chip--${quest.status}`}
               title={quest.title}
+              aria-label={quest.title}
               onDragStart={event => {
                 event.dataTransfer.setData('text/plain', quest.id);
                 event.dataTransfer.effectAllowed = 'move';
               }}
               onClick={() => onOpenQuest(quest)}>
-              {quest.title}
+              {hasExplicitDueTime(quest.dueDate) ? `${isoToBrTime(quest.dueDate)} · ${quest.title}` : quest.title}
             </button>
           </li>
         ))}

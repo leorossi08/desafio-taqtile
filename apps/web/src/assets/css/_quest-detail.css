@@ -188,3 +188,30 @@
   outline: 2px solid var(--color-primary);
   outline-offset: 2px;
 }
+
+.qb-detail__due {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.qb-detail__due-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.qb-detail__due-field {
+  flex: 1 1 150px;
+}
+
+.qb-detail__due-field--time {
+  flex: 0 1 110px;
+}
+
+.qb-detail__due-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

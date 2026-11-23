@@ -40,11 +40,13 @@ const EVENTS: QuestEvent[] = [
 const addStep = vi.fn();
 const toggleStep = vi.fn();
 const removeStep = vi.fn();
+const updateDueDate = vi.fn();
 
 beforeEach(() => {
   addStep.mockReset().mockResolvedValue(true);
   toggleStep.mockReset().mockResolvedValue(true);
   removeStep.mockReset().mockResolvedValue(true);
+  updateDueDate.mockReset().mockResolvedValue(true);
   useQuestDetailMock.mockReturnValue({
     quest: QUEST,
     events: EVENTS,
@@ -53,6 +55,7 @@ beforeEach(() => {
     addStep,
     toggleStep,
     removeStep,
+    updateDueDate,
   });
 });
 
@@ -125,11 +128,87 @@ describe('QuestDetailDrawer', () => {
       addStep,
       toggleStep,
       removeStep,
+      updateDueDate,
     });
     render(<QuestDetailDrawer questId="q_1" onClose={onClose} />);
 
     expect(screen.getByRole('alert')).toHaveTextContent('Missão não encontrada.');
     await user.click(screen.getByRole('button', { name: 'Fechar detalhes' }));
     expect(onClose).toHaveBeenCalled();
+  });
+
+  it('shows the due time and lets the user quick-edit date and time', async () => {
+    const user = userEvent.setup();
+    useQuestDetailMock.mockReturnValue({
+      quest: { ...QUEST, dueDate: '2030-05-20T14:30:00.000Z' },
+      events: [],
+      isLoading: false,
+      error: null,
+      addStep,
+      toggleStep,
+      removeStep,
+      updateDueDate,
+    });
+    render(<QuestDetailDrawer questId="q_1" onClose={vi.fn()} />);
+
+    expect(screen.getByText('Prazo: 20/05/2030 às 14:30')).toBeInTheDocument();
+    expect(screen.getByLabelText('Prazo da missão')).toHaveValue('20/05/2030');
+    expect(screen.getByLabelText('Horário do prazo da missão')).toHaveValue('14:30');
+
+    const time = screen.getByLabelText('Horário do prazo da missão');
+    await user.clear(time);
+    await user.type(time, '0915');
+    await user.click(screen.getByRole('button', { name: 'Salvar prazo' }));
+
+    expect(updateDueDate).toHaveBeenCalledWith('2030-05-20T09:15:00.000Z');
+  });
+
+  it('rejects an invalid time or a time without date', async () => {
+    const user = userEvent.setup();
+    useQuestDetailMock.mockReturnValue({
+      quest: { ...QUEST, dueDate: null },
+      events: [],
+      isLoading: false,
+      error: null,
+      addStep,
+      toggleStep,
+      removeStep,
+      updateDueDate,
+    });
+    render(<QuestDetailDrawer questId="q_1" onClose={vi.fn()} />);
+
+    await user.type(screen.getByLabelText('Horário do prazo da missão'), '1000');
+    await user.click(screen.getByRole('button', { name: 'Salvar prazo' }));
+    expect(screen.getByRole('alert')).toHaveTextContent('Informe uma data válida no formato dd/mm/aaaa.');
+
+    await user.type(screen.getByLabelText('Prazo da missão'), '01012031');
+    await user.clear(screen.getByLabelText('Horário do prazo da missão'));
+    await user.type(screen.getByLabelText('Horário do prazo da missão'), '2599');
+    await user.click(screen.getByRole('button', { name: 'Salvar prazo' }));
+    expect(screen.getByRole('alert')).toHaveTextContent('Informe um horário válido no formato hh:mm.');
+    expect(updateDueDate).not.toHaveBeenCalled();
+  });
+
+  it('saves a date-only deadline as end of day and clears the deadline', async () => {
+    const user = userEvent.setup();
+    useQuestDetailMock.mockReturnValue({
+      quest: { ...QUEST, dueDate: '2030-05-20T23:59:59.000Z' },
+      events: [],
+      isLoading: false,
+      error: null,
+      addStep,
+      toggleStep,
+      removeStep,
+      updateDueDate,
+    });
+    render(<QuestDetailDrawer questId="q_1" onClose={vi.fn()} />);
+
+    expect(screen.getByText('Prazo: 20/05/2030')).toBeInTheDocument();
+    expect(screen.getByLabelText('Horário do prazo da missão')).toHaveValue('');
+    await user.click(screen.getByRole('button', { name: 'Salvar prazo' }));
+    expect(updateDueDate).toHaveBeenCalledWith('2030-05-20T23:59:59.000Z');
+
+    await user.click(screen.getByRole('button', { name: 'Limpar prazo' }));
+    expect(updateDueDate).toHaveBeenLastCalledWith(null);
   });
 });

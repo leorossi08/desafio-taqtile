@@ -80,6 +80,7 @@ beforeEach(() => {
     addStep: vi.fn(),
     toggleStep: vi.fn(),
     removeStep: vi.fn(),
+    updateDueDate: vi.fn(),
   });
 });
 
@@ -214,5 +215,46 @@ describe('CalendarPage', () => {
     renderCalendar();
 
     expect(screen.getByRole('alert')).toHaveTextContent('Falha ao carregar o calendário');
+  });
+
+  it('shows the time on chips with an explicit time and keeps the plain title accessible name', () => {
+    vi.mocked(useCalendarQuests).mockReturnValue({
+      scheduled: [SCHEDULED, mkQuest({ id: 'q_timed', title: 'Reunião', dueDate: '2026-06-12T14:30:00.000Z' })],
+      unscheduled: [],
+      isLoading: false,
+      error: null,
+      refetch,
+      moveDueDate,
+    });
+    renderCalendar();
+
+    const timed = within(day('2026-06-12')).getByRole('button', { name: 'Reunião' });
+    expect(timed).toHaveTextContent('14:30 · Reunião');
+    expect(within(day('2026-06-10')).getByRole('button', { name: 'Entregar relatório' })).toHaveTextContent(
+      /^Entregar relatório$/,
+    );
+  });
+
+  it('preserves the time of day when a timed quest is dragged to another day', async () => {
+    vi.mocked(useCalendarQuests).mockReturnValue({
+      scheduled: [mkQuest({ id: 'q_timed', title: 'Reunião', dueDate: '2026-06-12T14:30:00.000Z' })],
+      unscheduled: [FLOATING],
+      isLoading: false,
+      error: null,
+      refetch,
+      moveDueDate,
+    });
+    renderCalendar();
+
+    await act(async () => {
+      fireEvent.drop(day('2026-06-18'), { dataTransfer: dataTransfer('q_timed') });
+    });
+    expect(moveDueDate).toHaveBeenLastCalledWith('q_timed', '2026-06-18T14:30:00.000Z');
+
+    // quests from the "Sem prazo" sidebar have no time: they end at 23:59:59
+    await act(async () => {
+      fireEvent.drop(day('2026-06-19'), { dataTransfer: dataTransfer('q_free') });
+    });
+    expect(moveDueDate).toHaveBeenLastCalledWith('q_free', '2026-06-19T23:59:59.000Z');
   });
 });

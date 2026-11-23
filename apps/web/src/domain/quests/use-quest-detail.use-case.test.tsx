@@ -10,12 +10,14 @@ vi.mock('@data/quests/quests.datasource', () => ({
   addQuestStep: vi.fn(),
   updateQuestStep: vi.fn(),
   deleteQuestStep: vi.fn(),
+  updateQuest: vi.fn(),
 }));
 import {
   addQuestStep,
   deleteQuestStep,
   getQuest,
   listQuestEvents,
+  updateQuest,
   updateQuestStep,
 } from '@data/quests/quests.datasource';
 
@@ -36,6 +38,7 @@ beforeEach(() => {
   vi.mocked(addQuestStep).mockReset();
   vi.mocked(updateQuestStep).mockReset();
   vi.mocked(deleteQuestStep).mockReset();
+  vi.mocked(updateQuest).mockReset();
 });
 
 describe('useQuestDetail', () => {
@@ -111,5 +114,25 @@ describe('useQuestDetail', () => {
     expect(ok).toBe(false);
     expect(result.current.error?.message).toBe('Falha ao adicionar a etapa');
     expect(onChanged).not.toHaveBeenCalled();
+  });
+
+  it('updates (and clears) the due date, reloading the quest afterwards', async () => {
+    vi.mocked(updateQuest).mockResolvedValue(DETAIL);
+    const onChanged = vi.fn();
+    const { result } = renderHook(() => useQuestDetail('q_1', onChanged));
+    await waitFor(() => expect(result.current.quest).not.toBeNull());
+    vi.mocked(getQuest).mockClear();
+
+    await act(async () => {
+      await result.current.updateDueDate('2026-11-20T14:30:00.000Z');
+    });
+    expect(updateQuest).toHaveBeenLastCalledWith('q_1', { dueDate: '2026-11-20T14:30:00.000Z' });
+    expect(getQuest).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      await result.current.updateDueDate(null);
+    });
+    expect(updateQuest).toHaveBeenLastCalledWith('q_1', { dueDate: null });
+    expect(onChanged).toHaveBeenCalledTimes(2);
   });
 });

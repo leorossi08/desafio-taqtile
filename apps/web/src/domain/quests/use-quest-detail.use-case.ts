@@ -4,6 +4,7 @@ import {
   deleteQuestStep,
   getQuest,
   listQuestEvents,
+  updateQuest,
   updateQuestStep,
 } from '@data/quests/quests.datasource';
 import type { Achievement, QuestDetail, QuestEvent } from '@domain/model/quest.model';
@@ -17,6 +18,8 @@ interface UseQuestDetailResult {
   addStep: (title: string) => Promise<boolean>;
   toggleStep: (stepId: string, done: boolean, autoCompleteQuest: boolean) => Promise<boolean>;
   removeStep: (stepId: string) => Promise<boolean>;
+  /** Sets (ISO instant) or clears (null) the due date. */
+  updateDueDate: (dueDate: string | null) => Promise<boolean>;
 }
 
 /**
@@ -116,5 +119,14 @@ export function useQuestDetail(
     [run],
   );
 
-  return { quest, events, isLoading, error, addStep, toggleStep, removeStep };
+  const updateDueDate = useCallback(
+    (dueDate: string | null) =>
+      run(async id => {
+        await updateQuest(id, { dueDate });
+        return null;
+      }, 'Falha ao atualizar o prazo'),
+    [run],
+  );
+
+  return { quest, events, isLoading, error, addStep, toggleStep, removeStep, updateDueDate };
 }

@@ -8,6 +8,10 @@ import {
   formatDateInputMask,
   formatQuestAge,
   formatQuestDueDate,
+  formatTimeInputMask,
+  hasExplicitDueTime,
+  isValidTime,
+  isoToBrTime,
   getLevelTitle,
   isQuestOverdue,
   isoToBrDate,
@@ -98,6 +102,61 @@ describe('quest-presentation', () => {
   describe('formatQuestDueDate', () => {
     it('formats UTC ISO date string to pt-BR date format', () => {
       expect(formatQuestDueDate('2026-12-25T00:00:00.000Z')).toBe('Prazo: 25/12/2026');
+    });
+  });
+
+  describe('due time (HH:mm)', () => {
+    it('masks time input progressively', () => {
+      expect(formatTimeInputMask('1')).toBe('1');
+      expect(formatTimeInputMask('14')).toBe('14');
+      expect(formatTimeInputMask('143')).toBe('14:3');
+      expect(formatTimeInputMask('1430')).toBe('14:30');
+      expect(formatTimeInputMask('14:30xx99')).toBe('14:30');
+      expect(formatTimeInputMask('')).toBe('');
+    });
+
+    it('validates times between 00:00 and 23:59', () => {
+      expect(isValidTime('00:00')).toBe(true);
+      expect(isValidTime('23:59')).toBe(true);
+      expect(isValidTime('14:30')).toBe(true);
+      expect(isValidTime('24:00')).toBe(false);
+      expect(isValidTime('25:99')).toBe(false);
+      expect(isValidTime('12:60')).toBe(false);
+      expect(isValidTime('1:30')).toBe(false);
+      expect(isValidTime('')).toBe(false);
+    });
+
+    it('tells explicit times from the end-of-day / midnight sentinels', () => {
+      expect(hasExplicitDueTime('2026-12-31T14:30:00.000Z')).toBe(true);
+      expect(hasExplicitDueTime('2026-12-31T23:59:00.000Z')).toBe(true);
+      expect(hasExplicitDueTime('2026-12-31T23:59:59.000Z')).toBe(false);
+      expect(hasExplicitDueTime('2026-12-31T00:00:00.000Z')).toBe(false);
+      expect(hasExplicitDueTime(null)).toBe(false);
+      expect(hasExplicitDueTime(undefined)).toBe(false);
+      expect(hasExplicitDueTime('garbage')).toBe(false);
+    });
+
+    it('extracts HH:mm only when the time is explicit', () => {
+      expect(isoToBrTime('2026-11-20T14:30:00.000Z')).toBe('14:30');
+      expect(isoToBrTime('2026-11-20T23:59:59.000Z')).toBe('');
+      expect(isoToBrTime(null)).toBe('');
+    });
+
+    it('builds the ISO instant with the time, keeping the end of day by default', () => {
+      expect(brDateToIsoEndOfDay('31/12/2026', '14:30')).toBe('2026-12-31T14:30:00.000Z');
+      expect(brDateToIsoEndOfDay('31/12/2026', '00:05')).toBe('2026-12-31T00:05:00.000Z');
+      expect(brDateToIsoEndOfDay('31/12/2026', '')).toBe('2026-12-31T23:59:59.000Z');
+      expect(brDateToIsoEndOfDay('31/12/2026', '   ')).toBe('2026-12-31T23:59:59.000Z');
+      expect(brDateToIsoEndOfDay('31/12/2026')).toBe('2026-12-31T23:59:59.000Z');
+      expect(brDateToIsoEndOfDay('31/12/2026', '25:99')).toBeNull();
+      expect(brDateToIsoEndOfDay('31/02/2026', '10:00')).toBeNull();
+    });
+
+    it('formats the deadline with and without time for both locales', () => {
+      expect(formatQuestDueDate('2026-12-25T23:59:59.000Z')).toBe('Prazo: 25/12/2026');
+      expect(formatQuestDueDate('2026-12-25T14:30:00.000Z')).toBe('Prazo: 25/12/2026 às 14:30');
+      expect(formatQuestDueDate('2026-12-25T23:59:59.000Z', 'en-US')).toBe('Due: 12/25/2026');
+      expect(formatQuestDueDate('2026-12-25T14:30:00.000Z', 'en-US')).toBe('Due: 12/25/2026 at 14:30');
     });
   });
 

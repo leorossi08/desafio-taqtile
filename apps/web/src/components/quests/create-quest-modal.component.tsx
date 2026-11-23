@@ -7,13 +7,21 @@ import type { QuestDifficulty, QuestInput } from '@domain/model/quest.model';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { QuestDateInput } from './quest-date-input.component';
 import { style } from './quest-modal.component.style';
-import { QUEST_DIFFICULTY_LABEL, brDateToIsoEndOfDay, isoToBrDate } from './quest-presentation';
+import {
+  QUEST_DIFFICULTY_LABEL,
+  brDateToIsoEndOfDay,
+  isValidTime,
+  isoToBrDate,
+  isoToBrTime,
+} from './quest-presentation';
+import { QuestTimeInput } from './quest-time-input.component';
 
 const TITLE_MAX_LENGTH = 200;
 const DESCRIPTION_MAX_LENGTH = 5000;
 const TITLE_REQUIRED_MESSAGE = 'Informe o título da missão.';
 const DESCRIPTION_REQUIRED_MESSAGE = 'Informe a descrição da missão.';
 const DUE_DATE_INVALID_MESSAGE = 'Informe uma data válida no formato dd/mm/aaaa.';
+const DUE_TIME_INVALID_MESSAGE = 'Informe um horário válido no formato hh:mm.';
 
 interface CreateQuestModalProps {
   opened: boolean;
@@ -30,10 +38,12 @@ export function CreateQuestModal(props: CreateQuestModalProps) {
   const [difficulty, setDifficulty] = useState<QuestDifficulty>(props.initialValues?.difficulty ?? 'normal');
   const [tags, setTags] = useState(props.initialValues?.tags ? props.initialValues.tags.join(', ') : '');
   const [dueDate, setDueDate] = useState(isoToBrDate(props.initialValues?.dueDate));
+  const [dueTime, setDueTime] = useState(isoToBrTime(props.initialValues?.dueDate));
   const [submitAttempted, setSubmitAttempted] = useState(false);
   const titleRef = useRef<HTMLInputElement>(null);
   const descriptionRef = useRef<HTMLTextAreaElement>(null);
   const dueDateRef = useRef<HTMLInputElement>(null);
+  const dueTimeRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (props.opened) {
@@ -42,6 +52,7 @@ export function CreateQuestModal(props: CreateQuestModalProps) {
       setDifficulty(props.initialValues?.difficulty ?? 'normal');
       setTags(props.initialValues?.tags ? props.initialValues.tags.join(', ') : '');
       setDueDate(isoToBrDate(props.initialValues?.dueDate));
+      setDueTime(isoToBrTime(props.initialValues?.dueDate));
       setSubmitAttempted(false);
     }
   }, [props.opened, props.initialValues]);
@@ -50,9 +61,14 @@ export function CreateQuestModal(props: CreateQuestModalProps) {
   const titleError = submitAttempted && !title.trim() ? TITLE_REQUIRED_MESSAGE : undefined;
   const descriptionError = submitAttempted && !description.trim() ? DESCRIPTION_REQUIRED_MESSAGE : undefined;
   const trimmedDueDate = dueDate.trim();
-  const parsedDueDate = trimmedDueDate ? brDateToIsoEndOfDay(trimmedDueDate) : null;
-  const dueDateError =
-    submitAttempted && trimmedDueDate.length > 0 && !parsedDueDate ? DUE_DATE_INVALID_MESSAGE : undefined;
+  const trimmedDueTime = dueTime.trim();
+  const timeIsInvalid = trimmedDueTime.length > 0 && !isValidTime(trimmedDueTime);
+  const parsedDueDate = trimmedDueDate && !timeIsInvalid ? brDateToIsoEndOfDay(trimmedDueDate, trimmedDueTime) : null;
+  // A time without a (valid) date is reported on the date field, which is the one that needs fixing.
+  const dateIsInvalid =
+    trimmedDueDate.length > 0 ? brDateToIsoEndOfDay(trimmedDueDate) === null : trimmedDueTime.length > 0;
+  const dueDateError = submitAttempted && dateIsInvalid ? DUE_DATE_INVALID_MESSAGE : undefined;
+  const dueTimeError = submitAttempted && !dateIsInvalid && timeIsInvalid ? DUE_TIME_INVALID_MESSAGE : undefined;
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
@@ -65,8 +81,12 @@ export function CreateQuestModal(props: CreateQuestModalProps) {
       descriptionRef.current?.focus();
       return;
     }
-    if (trimmedDueDate.length > 0 && !parsedDueDate) {
+    if (dateIsInvalid) {
       dueDateRef.current?.focus();
+      return;
+    }
+    if (timeIsInvalid) {
+      dueTimeRef.current?.focus();
       return;
     }
     if (props.isLoading) {
@@ -91,6 +111,7 @@ export function CreateQuestModal(props: CreateQuestModalProps) {
       setDifficulty('normal');
       setTags('');
       setDueDate('');
+      setDueTime('');
       setSubmitAttempted(false);
     }
   };
@@ -186,6 +207,23 @@ export function CreateQuestModal(props: CreateQuestModalProps) {
             {dueDateError && (
               <p id="quest-due-date-error" className={classes.fieldError()}>
                 {dueDateError}
+              </p>
+            )}
+          </Col>
+          <Col sm={12} className={classes.fieldCol()}>
+            <InputLabel htmlFor="quest-due-time">Horário do prazo (opcional)</InputLabel>
+            <QuestTimeInput
+              ref={dueTimeRef}
+              id="quest-due-time"
+              ariaLabel="Horário do prazo"
+              value={dueTime}
+              onChange={setDueTime}
+              invalid={!!dueTimeError}
+              ariaDescribedBy={dueTimeError ? 'quest-due-time-error' : undefined}
+            />
+            {dueTimeError && (
+              <p id="quest-due-time-error" className={classes.fieldError()}>
+                {dueTimeError}
               </p>
             )}
           </Col>
