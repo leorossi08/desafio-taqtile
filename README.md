@@ -2,7 +2,7 @@
 
 ## About
 
-This project is an incomplete fullstack Quest Board application (backend API + React frontend) with a fantasy RPG theme: quests, each with a difficulty and an XP reward. Your task is to complete the missing pieces, connecting both layers.
+This project is a fullstack Quest Board application (Python/FastAPI backend API + React frontend) with a fantasy RPG theme: quests, each with a difficulty and an XP reward. The challenge was to complete the missing pieces, connecting both layers; everything that was built beyond the TODOs and bonuses is listed in [Beyond the challenge](#beyond-the-challenge).
 
 The main purpose of this challenge is not to evaluate your prior knowledge of any specific framework, but to show us how you solve a problem, how you study for it, and how you use AI tools as part of your workflow.
 
@@ -42,7 +42,8 @@ Install these before you start:
 
 - [Git](https://git-scm.com/downloads)
 - [Docker Desktop](https://www.docker.com/products/docker-desktop/) (or Docker Engine with the Compose plugin), **running** while you work: the databases run in containers
-- [Bun](https://bun.com/docs/installation) **1.4.0**, the version pinned in `.bun-version`: it is the runtime, package manager and test runner of this project
+- [Bun](https://bun.com/docs/installation) **1.4.0**, the version pinned in `.bun-version`: it runs the frontend tooling and the root scripts
+- [uv](https://docs.astral.sh/uv/getting-started/installation/): installs Python 3.12 and the API dependencies (no `uv`? use `pip install -r apps/api/requirements-dev.txt`, see [`BACKEND.md`](BACKEND.md))
 
 The project uses the ports **5442** and **5443** (local dev/test databases), **5444** (full-stack Docker database in `docker-compose.app.yml`), **3000** (API) and **4000** (web app). Make sure nothing else is using them.
 
@@ -79,38 +80,67 @@ From the repository root, choose one of the two modes (see [`readme-dev.md`](rea
 
 ### Option A — Full stack with Docker
 
-Starts Postgres (`5444`), applies database migrations automatically, builds and serves the API (`3000`) and web app (`4000`):
+Starts Postgres (`5444`), applies the Alembic migrations automatically, builds and serves the API (`3000`) and the web app (`4000`):
 
 ```bash
-docker compose -f docker-compose.app.yml up -d --build
+docker compose -f docker-compose.app.yml up -d --build --wait
+```
+
+To use your own JWT signing secret (recommended; any 32+ character value works) put it in the root `.env`, which Docker Compose reads and git ignores:
+
+```bash
+echo "JWT_SECRET=$(openssl rand -hex 32)" >> .env
 ```
 
 To stop and remove the containers:
 
 ```bash
-docker compose -f docker-compose.app.yml down
+docker compose -f docker-compose.app.yml down        # add -v to also erase the database volume
 ```
 
-### Option B — Local development
+### Option B — Local development (hot reload)
 
 ```bash
 docker compose up -d --wait                              # start the dev and test databases
-bun install                                              # install the dependencies of every app
+bun install                                              # install the frontend dependencies
+uv sync --directory apps/api                             # install Python 3.12 and the API dependencies
 cp .env.sample .env                                      # database URL
-cp apps/rest-server/.env.sample apps/rest-server/.env    # API settings
+cp apps/api/.env.sample apps/api/.env                    # API settings (set your own JWT_SECRET)
 cp apps/web/.env.sample apps/web/.env                    # API URL for the web app
 bun run migrate                                          # create the tables in the dev database
 bun run migrate:test                                     # create the tables in the test database
 bun run dev                                              # start the API and the web app
 ```
 
-Then open the board at [http://localhost:4000](http://localhost:4000). The API answers at [http://localhost:3000/api/v1/quests](http://localhost:3000/api/v1/quests), and its docs are at [http://localhost:3000/api/v1/docs](http://localhost:3000/api/v1/docs).
+Then open the board at [http://localhost:4000](http://localhost:4000) (create an account at `/register`). The API answers at [http://localhost:3000/api/v1/health](http://localhost:3000/api/v1/health), and its docs are at [http://localhost:3000/api/v1/docs](http://localhost:3000/api/v1/docs).
 
-To run the tests, use `bun run test`. More details on each side:
+Optional demo data (a ready account `demo@guilda.dev` / `questboard123` with sample quests):
+
+```bash
+python3 scripts/seed_demo.py
+```
+
+To run the tests: `bun run test` (pytest + Vitest) and `bun run test:e2e` (Playwright). More details on each side:
 
 - **Dev & Docker commands** — full command reference, custom ports, and test commands in [`readme-dev.md`](readme-dev.md).
-- **Backend** — Elysia REST API + PostgreSQL (`apps/rest-server`, `packages/`): environment variables, testing and architecture in [`BACKEND.md`](BACKEND.md).
+- **Backend** — FastAPI REST API + PostgreSQL (`apps/api`): environment variables, endpoints, testing and architecture in [`BACKEND.md`](BACKEND.md).
 - **Frontend** — React/Vite web app (`apps/web`): running it alone, testing, Storybook and architecture in [`FRONTEND.md`](FRONTEND.md).
+
+## Beyond the challenge
+
+After the TODOs and bonuses the project grew into a multi-user application:
+
+- **Multi-user accounts** — register/login with an Argon2id-hashed password and an `HttpOnly` JWT session cookie (7 days); every quest, step, event and session is scoped to its owner. The JWT secret is per deployment (`JWT_SECRET`).
+- **Server-side progress** — `GET /player/progress` (XP, level, counts per status, overdue count, streaks and achievements), per-column pagination (**Load more**), deadline filters and sorting.
+- **Graveyard** — soft-deleted quests can be listed, restored (with an **Undo** toast) or deleted permanently.
+- **Quest steps and timeline** — a checklist per quest (optionally completing the quest on the last step), a detail drawer with safe Markdown and a localized history of every change.
+- **Achievements, streaks, URL filters and keyboard shortcuts** — filters live in the URL (`?q=&difficulty=&tag=&due=&sort=`); shortcuts are `N`, `/`, `C`, `P`, `T`, `?` and `Esc`.
+- **Real-time sync** — Server-Sent Events keep several tabs/devices in sync without reloading.
+- **Calendar and Pomodoro** — monthly calendar with drag and drop (including an "Unscheduled" dropzone) and a Pomodoro timer whose sessions are stored in the database.
+- **Due time** — deadlines accept an optional `hh:mm` besides the date.
+- **Internationalization** — Portuguese (default) and English, switched by the 🇧🇷/🇺🇸 flags.
+- **Responsive and themed** — layouts from 320px to desktop, plus a warm "tavern" dark theme.
+- **Observability** — `X-Request-ID`/`traceparent` propagation, `X-Request-ID`/`X-Trace-ID` on every response and structured JSON logs (`http.access`, `domain.audit`).
 
 ## What will be evaluated
 
@@ -118,7 +148,7 @@ To run the tests, use `bun run test`. More details on each side:
 - Code quality and clarity (naming, organization, error handling);
 - Tests covering what you build;
 - How you commit: small commits with clear messages, following the convention already used in this repository's history;
-- How you used AI: specific vs. generic prompts, whether generated code was tested before being accepted, whether you understand what the code does;
+- How you used AI: whether generated code was tested before being accepted and whether you understand what it does;
 - Your ability to explain your decisions during the technical interview.
 
 Good luck! If you have any doubts about the scope, email us at [carreiras@taqtile.com.br](mailto:carreiras@taqtile.com.br).

@@ -1,83 +1,79 @@
 # Quest Board — Frontend
 
-React/Vite web app for the Quest Board challenge: a single-screen quest board consuming the backend REST
-API from `apps/rest-server`. Built on Taqtile's internal React Web template (design system, tooling
-conventions), with the GraphQL/Firebase/auth pieces of that template removed — this app talks to a plain
-REST API.
+Aplicação web React/Vite do Quest Board: quadro de missões, calendário, Pomodoro e autenticação, consumindo a
+API REST de `apps/api`. Construída sobre o template React Web interno da Taqtile (design system e convenções),
+sem as partes de GraphQL/Firebase do template.
 
 ## Stack
 
-- [Vite](https://vite.dev/) — dev server and bundler
-- [React](https://react.dev/) + [TypeScript](https://www.typescriptlang.org/)
-- [Tailwind CSS](https://tailwindcss.com/) + `tailwind-variants` — styling
-- `src/atomic/` — Taqtile's Atomic Design system (Button, text inputs, Typography, Modal, Grid, Loading...)
-- [Vitest](https://vitest.dev/) + Testing Library — unit/component tests
-- [Storybook](https://storybook.js.org/) — isolated component development
+- [Vite](https://vite.dev/), [React 19](https://react.dev/) e [TypeScript](https://www.typescriptlang.org/)
+- [React Router 7](https://reactrouter.com/) — rotas `/login`, `/register`, `/` (quadro) e `/calendar`
+- [Tailwind CSS v4](https://tailwindcss.com/) + `tailwind-variants` — estilos de componentes antigos; as telas novas usam classes em `src/assets/css`
+- [Zod](https://zod.dev/) — validação das respostas da API; [date-fns](https://date-fns.org/) — datas e locales
+- [Radix UI Dialog](https://www.radix-ui.com/) — modais e drawers acessíveis
+- `src/atomic/` — design system Atomic Design da Taqtile (Button, inputs, Typography, Modal, Grid…)
+- [Vitest](https://vitest.dev/) + Testing Library — testes unitários e de componentes; [Playwright](https://playwright.dev/) — E2E
+- [Storybook](https://storybook.js.org/) — desenvolvimento isolado de componentes
 
 ## Setup
 
-Follow the setup in the root [`README.md`](README.md#how-to-run-the-project): it installs the dependencies
-of every app (`bun install` at the repo root) and creates `apps/web/.env` from its sample. That file points
-the app at the API:
+Siga o [`README.md`](README.md#how-to-run-the-project) (ele instala as dependências com `bun install` e cria
+`apps/web/.env` a partir do sample). O arquivo aponta o app para a API:
 
 ```bash
 # apps/web/.env
 VITE_API_URL=http://localhost:3000
 ```
 
-## Running
+## Executando
 
 ```bash
-bun run dev                      # from the repo root: starts the API (3000) and the web app (4000) together
-bunx nx dev @repo/web            # from the repo root: just the web app, at http://localhost:4000
+bun run dev                      # na raiz: API (3000) + web (4000) juntos
+bun run dev:web                  # na raiz: só o frontend, em http://localhost:4000
+bun run --cwd apps/web storybook # Storybook em http://localhost:6006
 ```
 
-Running the web app alone only makes sense when the API is already running: without it, the board shows a
-connection error.
+O frontend sozinho só faz sentido com a API no ar; sem ela o quadro mostra um erro de conexão.
 
-## Testing
-
-```bash
-bunx nx test @repo/web           # from the repo root
-# or, from apps/web/:
-bun run test                     # Vitest
-bun run storybook                # isolated component development, http://localhost:6006
-```
-
-## Code quality
+## Testes e qualidade
 
 ```bash
+bun run test:web                 # Vitest (na raiz)
+bun run test:e2e                 # Playwright (na raiz) — sobe o Vite na porta 4000
 bun run typecheck                # tsc -b
+bun run lint                     # oxlint + oxfmt (web) e ruff (api)
 ```
 
-Lint/format run through the same root-level `oxlint`/`oxfmt` as the backend (`bun run lint` at the repo
-root). `src/atomic/` and `.storybook/` are excluded from both — that's Taqtile's own design-system template
-code, vendored as-is, not something this project's lint rules should reformat.
+> O E2E reaproveita o que estiver na porta `4000`. Se a stack Docker estiver no ar, pare o `web` antes
+> (`docker compose -f docker-compose.app.yml stop web`), senão o teste roda contra um build antigo.
 
-## Architecture
+`src/atomic/` e `.storybook/` ficam fora do lint/format: são código do template da Taqtile, mantido como veio.
 
-Layers under `apps/web/src/`, following Taqtile's internal React Web template conventions — sibling
-folders, each with its own path alias:
+## Arquitetura
 
-- **`atomic/`** — the design system: pure, business-rule-free UI components (`atm.*`/`mol.*`/`obj.*`
-  prefixes), each with its own `.component.tsx` + `.component.style.tsx` + `.stories.tsx`.
-- **`core/http/`** — the REST client (`http-client.ts`, a thin `fetch` wrapper).
-- **`domain/model/`** — shared domain types (`quest.model.ts`).
-- **`domain/quests/`** — use-case hooks (`use-list-quests.use-case.ts`, `use-create-quest.use-case.ts`)
-  that own loading/error state and call the datasource.
-- **`data/quests/`** — the quests datasource (`GET /quests`, `POST /quests`) and the zod schema that
-  validates the response before it's trusted as a `Quest`.
-- **`components/quests/`** — the actual screen: `quest-board.page.tsx`, `quest-card.component.tsx`,
-  `create-quest-modal.component.tsx`, presentation helpers (status/difficulty labels, column definitions).
+Camadas em `apps/web/src/`, cada uma com seu alias de path (`@atomic`, `@components`, `@core`, `@data`,
+`@domain`, `@assets`):
 
-Path aliases (`@atomic`, `@components`, `@core`, `@data`, `@domain`, `@utils`, `@assets`) are configured in
-`tsconfig.app.json`/`vite.config.ts` — import through them across folders instead of relative paths.
-There's no `@app` alias: the template reserves `src/app` for Expo-Router-style routes, and this app has no
-router (a single screen, rendered directly from `App.tsx`).
+- **`atomic/`** — design system: componentes de UI puros, sem regra de negócio.
+- **`core/`** — infraestrutura transversal:
+  `http/` (cliente `fetch` com cookies, `X-Request-ID`/`traceparent`, `ApiError` com `requestId`),
+  `auth/`, `i18n/` (dicionários `pt-BR`/`en-US` e `useI18n`), `realtime/` (SSE), `pomodoro/`, `toast/`,
+  `telemetry/` (buffer de diagnóstico em `window.__QB_TRACE_LOGS__`) e `theme/`.
+- **`domain/`** — `model/` (tipos) e casos de uso em hooks (`quests/`, `player/`, `calendar/`) que cuidam de loading/erro.
+- **`data/`** — datasources REST e schemas Zod que validam cada resposta.
+- **`components/`** — telas e componentes: `quests/` (quadro, cards, modais, drawers de detalhe e cemitério),
+  `calendar/`, `pomodoro/`, `layout/` (AppShell), `auth/` e `common/` (toasts, markdown seguro, seletor de idioma).
+- **`assets/css/`** — design tokens (`_color.css`, `_constants.css`) e as classes das telas novas (`_calendar.css`,
+  `_pomodoro.css`, `_drawer.css`…), todas com suporte a dark mode e responsivas.
 
-## Quest board feature
+## Funcionalidades
 
-A 3-column kanban board (Pergaminhos Novos / Em Jornada / Lendas Concluídas), one column per real quest
-status, with a modal to create new quests. Moving a quest between columns is
-client-side only — the backend doesn't expose `PATCH /quests/:id` yet (see the root [`README.md`](README.md)
-TODOs). Difficulty and XP reward are read-only, set by the backend — the frontend has no say in either.
+- **Quadro** em 3 colunas (Pergaminhos Novos / Em Jornada / Lendas Concluídas) com paginação por coluna,
+  busca, filtros (dificuldade, prazo, tag) e ordenação; os filtros ficam na URL. Mover por arrastar, por botões
+  ou pelo teclado, com atualização otimista e rollback em caso de erro.
+- **HUD** com XP e nível vindos do servidor, ofensiva (streak) e conquistas.
+- **Detalhes da missão**: Markdown seguro (sem `dangerouslySetInnerHTML`), etapas, histórico e edição rápida de prazo/horário.
+- **Cemitério** com restauração, exclusão permanente e toast "Desfazer".
+- **Calendário** mensal com arrastar e soltar (inclui a área "Sem prazo") e criação de missão por dia.
+- **Pomodoro** persistente entre rotas, vinculado a uma missão, com sessões salvas no servidor.
+- **Tempo real** por SSE, **idiomas** (🇧🇷/🇺🇸), **tema claro/escuro**, **atalhos de teclado** (`?` mostra a lista) e layout responsivo.
