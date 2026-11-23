@@ -400,6 +400,21 @@ const QuestBoardPage = () => {
 
       {!isInitialLoading && !error && (
         <Col sm={12}>
+          <nav aria-label={t.board.columnsNav} className={classes.jumpBar()}>
+            {displayColumns.map(column => (
+              <button
+                key={column.status}
+                type="button"
+                className={classes.jumpPill()}
+                onClick={() =>
+                  document
+                    .querySelector(`[data-status="${column.status}"]`)
+                    ?.scrollIntoView?.({ behavior: 'smooth', block: 'start' })
+                }>
+                {column.title} ({column.count})
+              </button>
+            ))}
+          </nav>
           <div className={classes.columnsGrid()}>
             {displayColumns.map(column => (
               <QuestColumn

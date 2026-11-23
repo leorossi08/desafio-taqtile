@@ -4,7 +4,7 @@ export const style = tv({
   slots: {
     form: 'flex flex-col gap-md',
     fieldError: 'text-feedback-danger mt-xs text-sm',
-    avatarGrid: 'mt-xs grid grid-cols-4 gap-xs',
+    avatarGrid: 'mt-xs grid grid-cols-2 gap-xs sm:grid-cols-4',
     avatarOption: [
       'flex flex-col items-center justify-center gap-[4px] rounded-[6px] border p-xs',
       'cursor-pointer text-xs font-semibold transition-all',

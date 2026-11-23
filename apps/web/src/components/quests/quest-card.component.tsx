@@ -36,7 +36,7 @@ export function QuestCard(props: QuestCardProps) {
   const { t, locale } = useI18n();
   const advanceLabel = t.board.advance[columnStatus];
   const isOverdue = isQuestOverdue(quest);
-  const classes = style({ columnStatus, overdue: isOverdue });
+  const classes = style({ columnStatus, difficulty: quest.difficulty, overdue: isOverdue });
 
   return (
     // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions

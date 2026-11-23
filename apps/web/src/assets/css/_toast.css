@@ -59,3 +59,12 @@
   font-size: 20px;
   line-height: 1;
 }
+
+@media (max-width: 639px) {
+  .qb-toast-viewport {
+    top: 12px;
+    right: 12px;
+    left: 12px;
+    max-width: none;
+  }
+}

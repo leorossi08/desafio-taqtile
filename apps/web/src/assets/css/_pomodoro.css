@@ -136,3 +136,17 @@
   background: var(--color-primary);
   border-color: var(--color-primary);
 }
+
+@media (max-width: 639px) {
+  .qb-pomodoro,
+  .qb-pomodoro-pill {
+    right: 12px;
+    bottom: 12px;
+  }
+
+  .qb-pomodoro {
+    left: 12px;
+    width: auto;
+    max-width: none;
+  }
+}

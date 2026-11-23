@@ -81,6 +81,7 @@
 
 .qb-steps__form {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   margin-top: 8px;
 }

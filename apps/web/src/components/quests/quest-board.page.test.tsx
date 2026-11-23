@@ -11,7 +11,7 @@ import { type BoardColumns, useQuestBoardColumns } from '@domain/quests/use-ques
 import { useQuestDetail } from '@domain/quests/use-quest-detail.use-case';
 import { useRestoreQuest } from '@domain/quests/use-restore-quest.use-case';
 import { useUpdateQuest } from '@domain/quests/use-update-quest.use-case';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -650,5 +650,29 @@ describe('QuestBoardPage', () => {
     renderBoard();
 
     expect(screen.queryByRole('button', { name: /Focar na missão/ })).not.toBeInTheDocument();
+  });
+
+  it('uses a responsive column grid (1 -> 2 -> 3) with room for the floating Pomodoro', () => {
+    const { container } = renderBoard();
+
+    const grid = container.querySelector('[data-status]')?.parentElement;
+    expect(grid?.className).toContain('grid-cols-1');
+    expect(grid?.className).toContain('md:grid-cols-2');
+    expect(grid?.className).toContain('lg:grid-cols-3');
+    expect(container.querySelectorAll('section[data-status]')).toHaveLength(3);
+  });
+
+  it('offers a mobile jump bar with the column counts that scrolls to the chosen column', async () => {
+    const user = userEvent.setup();
+    const scrollIntoView = vi.fn();
+    Element.prototype.scrollIntoView = scrollIntoView;
+    mockBoard([OPEN_QUEST], { counts: { open: 7 } });
+    renderBoard();
+
+    const nav = screen.getByRole('navigation', { name: 'Ir para a coluna' });
+    await user.click(within(nav).getByRole('button', { name: 'Pergaminhos Novos (7)' }));
+
+    expect(scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' });
+    expect(within(nav).getAllByRole('button')).toHaveLength(3);
   });
 });

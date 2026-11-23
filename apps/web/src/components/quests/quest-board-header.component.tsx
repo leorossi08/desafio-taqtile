@@ -48,7 +48,7 @@ export const QuestBoardHeader = ({
 
   return (
     <Row cols={12} className={classes.row()}>
-      <Col sm={6}>
+      <Col lg={7}>
         <span className={classes.eyebrow()}>{t.board.eyebrow}</span>
         <H1 className={classes.title()}>{t.board.title}</H1>
         <div className={classes.filtersRow()}>
@@ -130,7 +130,7 @@ export const QuestBoardHeader = ({
           )}
         </div>
       </Col>
-      <Col sm={6} className={classes.actionsCol()}>
+      <Col lg={5} className={classes.actionsCol()}>
         {onSearchChange && (
           <div className={classes.searchWrapper()}>
             <TextInput

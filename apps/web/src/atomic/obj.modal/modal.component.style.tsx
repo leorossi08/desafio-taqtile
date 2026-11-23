@@ -7,8 +7,8 @@ export const style = tv({
     close: 'absolute top-0 right-0 p-md text-neutral-strong cursor-pointer',
     title: 'text-xl font-secondary font-semibold mb-md pr-lg',
     box: [
-      'fixed top-[80px] left-[50%] translate-x-[-50%]  translate-y-[-50%]', // positioning
-      'p-md w-[90%] m-w-[90%] m-h-[80%] overflow-auto overscroll-contain', // size
+      'fixed top-[50%] left-[50%] translate-x-[-50%] translate-y-[-46%]', // positioning (vertically centered)
+      'p-md sm:p-lg w-[calc(100vw-24px)] sm:w-[90%] max-w-[540px] max-h-[88dvh] overflow-y-auto overscroll-contain', // size
       'bg-background rounded-lg opacity-0 dark:border dark:border-ficha-borda dark:shadow-2xl', // styling
       'transition-all', //animation
     ],
@@ -18,7 +18,7 @@ export const style = tv({
       true: {
         wrapper: 'visible',
         overlay: 'opacity-30 visible',
-        box: 'translate-y-[0%] opacity-100',
+        box: 'translate-y-[-50%] opacity-100',
       },
     },
     small: {
