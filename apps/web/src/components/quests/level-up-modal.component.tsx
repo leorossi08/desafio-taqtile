@@ -1,8 +1,8 @@
 import { Button } from '@atomic/atm.button';
 import { Body, H2 } from '@atomic/atm.typography';
 import { Modal } from '@atomic/obj.modal';
+import { useI18n } from '@core/i18n/i18n.context';
 import { style } from './quest-modal.component.style';
-import { getLevelTitle } from './quest-presentation';
 
 interface LevelUpModalProps {
   opened: boolean;
@@ -11,23 +11,23 @@ interface LevelUpModalProps {
 }
 
 export const LevelUpModal = ({ opened, onClose, level }: LevelUpModalProps) => {
-  const title = getLevelTitle(level);
+  const { t } = useI18n();
+  const title = t.hud.levelTitle(level);
   const classes = style();
 
   return (
-    <Modal opened={opened} onClose={onClose} title="Subiu de Nível!" small>
+    <Modal opened={opened} onClose={onClose} title={t.levelUp.title} small>
       <div className={classes.levelUpContent()}>
-        <span aria-label="Troféu de nível" className={classes.levelUpTrophy()}>
+        <span aria-label={t.levelUp.trophy} className={classes.levelUpTrophy()}>
           ⚔️
         </span>
-        <H2 className={classes.levelUpHeading()}>Nível {level} Alcançado!</H2>
-        <span className={classes.levelUpBadge()}>Título: {title}</span>
+        <H2 className={classes.levelUpHeading()}>{t.levelUp.heading(level)}</H2>
+        <span className={classes.levelUpBadge()}>{t.levelUp.badge(title)}</span>
         <Body className={classes.levelUpBody()}>
-          Suas façanhas foram ouvidas por toda a taverna. Você agora ostenta o título de <strong>{title}</strong> da
-          Guilda Taqtile!
+          {t.levelUp.body} <strong>{title}</strong> {t.levelUp.bodyEnd}
         </Body>
         <Button onClick={onClose} className={classes.levelUpButton()}>
-          Continuar Jornada
+          {t.levelUp.continue}
         </Button>
       </div>
     </Modal>

@@ -112,4 +112,68 @@ describe('EditQuestModal', () => {
       tags: ['frontend', 'bug'],
     });
   });
+
+  it('pre-populates the time of a quest with an explicit deadline time and saves changes to it', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn().mockResolvedValue(true);
+    render(
+      <EditQuestModal
+        quest={{ ...QUEST, dueDate: '2026-11-20T14:30:00.000Z' }}
+        opened
+        onClose={vi.fn()}
+        onSubmit={onSubmit}
+        isLoading={false}
+      />,
+    );
+
+    expect(screen.getByLabelText('Prazo')).toHaveValue('20/11/2026');
+    const time = screen.getByLabelText('Horário do prazo');
+    expect(time).toHaveValue('14:30');
+
+    await user.clear(time);
+    await user.type(time, '0800');
+    await user.click(screen.getByRole('button', { name: 'Salvar alterações' }));
+
+    expect(onSubmit).toHaveBeenCalledWith('q_1', expect.objectContaining({ dueDate: '2026-11-20T08:00:00.000Z' }));
+  });
+
+  it('leaves the time empty for date-only deadlines and keeps the end of day', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn().mockResolvedValue(true);
+    render(
+      <EditQuestModal
+        quest={{ ...QUEST, dueDate: '2026-11-20T23:59:59.000Z' }}
+        opened
+        onClose={vi.fn()}
+        onSubmit={onSubmit}
+        isLoading={false}
+      />,
+    );
+
+    expect(screen.getByLabelText('Horário do prazo')).toHaveValue('');
+    await user.click(screen.getByRole('button', { name: 'Salvar alterações' }));
+
+    expect(onSubmit).toHaveBeenCalledWith('q_1', expect.objectContaining({ dueDate: '2026-11-20T23:59:59.000Z' }));
+  });
+
+  it('rejects an invalid time (25:99) without submitting', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn();
+    render(
+      <EditQuestModal
+        quest={{ ...QUEST, dueDate: '2026-11-20T23:59:59.000Z' }}
+        opened
+        onClose={vi.fn()}
+        onSubmit={onSubmit}
+        isLoading={false}
+      />,
+    );
+
+    await user.type(screen.getByLabelText('Horário do prazo'), '2599');
+    await user.click(screen.getByRole('button', { name: 'Salvar alterações' }));
+
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(screen.getByLabelText('Horário do prazo')).toHaveFocus();
+    expect(screen.getByText('Informe um horário válido no formato hh:mm.')).toBeInTheDocument();
+  });
 });

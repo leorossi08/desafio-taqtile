@@ -3,17 +3,16 @@ import { TextAreaInput, TextInput } from '@atomic/atm.text-input';
 import { InputLabel } from '@atomic/atm.typography';
 import { Col, Grid } from '@atomic/obj.grid';
 import { Modal } from '@atomic/obj.modal';
+import { useI18n } from '@core/i18n/i18n.context';
 import type { QuestDifficulty, QuestInput } from '@domain/model/quest.model';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { QuestDateInput } from './quest-date-input.component';
 import { style } from './quest-modal.component.style';
-import { QUEST_DIFFICULTY_LABEL, brDateToIsoEndOfDay, isoToBrDate } from './quest-presentation';
+import { brDateToIsoEndOfDay, isValidTime, isoToBrDate, isoToBrTime } from './quest-presentation';
+import { QuestTimeInput } from './quest-time-input.component';
 
 const TITLE_MAX_LENGTH = 200;
 const DESCRIPTION_MAX_LENGTH = 5000;
-const TITLE_REQUIRED_MESSAGE = 'Informe o título da missão.';
-const DESCRIPTION_REQUIRED_MESSAGE = 'Informe a descrição da missão.';
-const DUE_DATE_INVALID_MESSAGE = 'Informe uma data válida no formato dd/mm/aaaa.';
 
 interface CreateQuestModalProps {
   opened: boolean;
@@ -25,15 +24,18 @@ interface CreateQuestModalProps {
 }
 
 export function CreateQuestModal(props: CreateQuestModalProps) {
+  const { t } = useI18n();
   const [title, setTitle] = useState(props.initialValues?.title ?? '');
   const [description, setDescription] = useState(props.initialValues?.description ?? '');
   const [difficulty, setDifficulty] = useState<QuestDifficulty>(props.initialValues?.difficulty ?? 'normal');
   const [tags, setTags] = useState(props.initialValues?.tags ? props.initialValues.tags.join(', ') : '');
   const [dueDate, setDueDate] = useState(isoToBrDate(props.initialValues?.dueDate));
+  const [dueTime, setDueTime] = useState(isoToBrTime(props.initialValues?.dueDate));
   const [submitAttempted, setSubmitAttempted] = useState(false);
   const titleRef = useRef<HTMLInputElement>(null);
   const descriptionRef = useRef<HTMLTextAreaElement>(null);
   const dueDateRef = useRef<HTMLInputElement>(null);
+  const dueTimeRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (props.opened) {
@@ -42,17 +44,23 @@ export function CreateQuestModal(props: CreateQuestModalProps) {
       setDifficulty(props.initialValues?.difficulty ?? 'normal');
       setTags(props.initialValues?.tags ? props.initialValues.tags.join(', ') : '');
       setDueDate(isoToBrDate(props.initialValues?.dueDate));
+      setDueTime(isoToBrTime(props.initialValues?.dueDate));
       setSubmitAttempted(false);
     }
   }, [props.opened, props.initialValues]);
 
   // Errors only show after a submit attempt, so an untouched form doesn't open already flagged.
-  const titleError = submitAttempted && !title.trim() ? TITLE_REQUIRED_MESSAGE : undefined;
-  const descriptionError = submitAttempted && !description.trim() ? DESCRIPTION_REQUIRED_MESSAGE : undefined;
+  const titleError = submitAttempted && !title.trim() ? t.quest.titleRequired : undefined;
+  const descriptionError = submitAttempted && !description.trim() ? t.quest.descriptionRequired : undefined;
   const trimmedDueDate = dueDate.trim();
-  const parsedDueDate = trimmedDueDate ? brDateToIsoEndOfDay(trimmedDueDate) : null;
-  const dueDateError =
-    submitAttempted && trimmedDueDate.length > 0 && !parsedDueDate ? DUE_DATE_INVALID_MESSAGE : undefined;
+  const trimmedDueTime = dueTime.trim();
+  const timeIsInvalid = trimmedDueTime.length > 0 && !isValidTime(trimmedDueTime);
+  const parsedDueDate = trimmedDueDate && !timeIsInvalid ? brDateToIsoEndOfDay(trimmedDueDate, trimmedDueTime) : null;
+  // A time without a (valid) date is reported on the date field, which is the one that needs fixing.
+  const dateIsInvalid =
+    trimmedDueDate.length > 0 ? brDateToIsoEndOfDay(trimmedDueDate) === null : trimmedDueTime.length > 0;
+  const dueDateError = submitAttempted && dateIsInvalid ? t.quest.dueDateInvalid : undefined;
+  const dueTimeError = submitAttempted && !dateIsInvalid && timeIsInvalid ? t.quest.dueTimeInvalid : undefined;
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
@@ -65,8 +73,12 @@ export function CreateQuestModal(props: CreateQuestModalProps) {
       descriptionRef.current?.focus();
       return;
     }
-    if (trimmedDueDate.length > 0 && !parsedDueDate) {
+    if (dateIsInvalid) {
       dueDateRef.current?.focus();
+      return;
+    }
+    if (timeIsInvalid) {
+      dueTimeRef.current?.focus();
       return;
     }
     if (props.isLoading) {
@@ -91,6 +103,7 @@ export function CreateQuestModal(props: CreateQuestModalProps) {
       setDifficulty('normal');
       setTags('');
       setDueDate('');
+      setDueTime('');
       setSubmitAttempted(false);
     }
   };
@@ -103,11 +116,11 @@ export function CreateQuestModal(props: CreateQuestModalProps) {
   const classes = style();
 
   return (
-    <Modal opened={props.opened} onClose={handleClose} title="Nova missão" small>
+    <Modal opened={props.opened} onClose={handleClose} title={t.quest.createTitle} small>
       <form onSubmit={handleSubmit} noValidate>
         <Grid>
           <Col sm={12} className={classes.fieldCol()}>
-            <InputLabel htmlFor="quest-title">Título da missão</InputLabel>
+            <InputLabel htmlFor="quest-title">{t.quest.title}</InputLabel>
             <TextInput
               ref={titleRef}
               id="quest-title"
@@ -116,7 +129,7 @@ export function CreateQuestModal(props: CreateQuestModalProps) {
                 setTitle(typeof eventOrValue === 'string' ? eventOrValue : eventOrValue.target.value)
               }
               maxLength={TITLE_MAX_LENGTH}
-              placeholder="Enfrentar o dragão"
+              placeholder={t.quest.titlePlaceholder}
               required
               invalid={!!titleError}
               aria-invalid={!!titleError}
@@ -129,7 +142,7 @@ export function CreateQuestModal(props: CreateQuestModalProps) {
             )}
           </Col>
           <Col sm={12} className={classes.fieldCol()}>
-            <InputLabel htmlFor="quest-description">Descrição</InputLabel>
+            <InputLabel htmlFor="quest-description">{t.quest.description}</InputLabel>
             <TextAreaInput
               ref={descriptionRef}
               id="quest-description"
@@ -137,7 +150,7 @@ export function CreateQuestModal(props: CreateQuestModalProps) {
               onChange={event => setDescription(event.target.value)}
               maxLength={DESCRIPTION_MAX_LENGTH}
               rows={4}
-              placeholder="Derrote a fera nas montanhas ao norte e traga prova da vitória."
+              placeholder={t.quest.descriptionPlaceholder}
               required
               invalid={!!descriptionError}
               aria-invalid={!!descriptionError}
@@ -150,34 +163,34 @@ export function CreateQuestModal(props: CreateQuestModalProps) {
             )}
           </Col>
           <Col sm={12} className={classes.fieldCol()}>
-            <InputLabel htmlFor="quest-difficulty">Dificuldade</InputLabel>
+            <InputLabel htmlFor="quest-difficulty">{t.quest.difficulty}</InputLabel>
             <select
               id="quest-difficulty"
               value={difficulty}
               onChange={event => setDifficulty(event.target.value as QuestDifficulty)}
               className={classes.selectField()}>
-              <option value="easy">{QUEST_DIFFICULTY_LABEL.easy}</option>
-              <option value="normal">{QUEST_DIFFICULTY_LABEL.normal}</option>
-              <option value="high">{QUEST_DIFFICULTY_LABEL.high}</option>
+              <option value="easy">{t.board.difficulty.easy}</option>
+              <option value="normal">{t.board.difficulty.normal}</option>
+              <option value="high">{t.board.difficulty.high}</option>
             </select>
           </Col>
           <Col sm={12} className={classes.fieldCol()}>
-            <InputLabel htmlFor="quest-tags">Tags (separadas por vírgula)</InputLabel>
+            <InputLabel htmlFor="quest-tags">{t.quest.tags}</InputLabel>
             <TextInput
               id="quest-tags"
               value={tags}
               onChange={eventOrValue =>
                 setTags(typeof eventOrValue === 'string' ? eventOrValue : eventOrValue.target.value)
               }
-              placeholder="ex: frontend, bug, urgente"
+              placeholder={t.quest.tagsPlaceholder}
             />
           </Col>
           <Col sm={12} className={classes.fieldCol()}>
-            <InputLabel htmlFor="quest-due-date">Prazo (opcional)</InputLabel>
+            <InputLabel htmlFor="quest-due-date">{t.quest.dueDate}</InputLabel>
             <QuestDateInput
               ref={dueDateRef}
               id="quest-due-date"
-              ariaLabel="Prazo"
+              ariaLabel={t.quest.dueDateAria}
               value={dueDate}
               onChange={setDueDate}
               invalid={!!dueDateError}
@@ -189,9 +202,26 @@ export function CreateQuestModal(props: CreateQuestModalProps) {
               </p>
             )}
           </Col>
+          <Col sm={12} className={classes.fieldCol()}>
+            <InputLabel htmlFor="quest-due-time">{t.quest.dueTime}</InputLabel>
+            <QuestTimeInput
+              ref={dueTimeRef}
+              id="quest-due-time"
+              ariaLabel={t.quest.dueTimeAria}
+              value={dueTime}
+              onChange={setDueTime}
+              invalid={!!dueTimeError}
+              ariaDescribedBy={dueTimeError ? 'quest-due-time-error' : undefined}
+            />
+            {dueTimeError && (
+              <p id="quest-due-time-error" className={classes.fieldError()}>
+                {dueTimeError}
+              </p>
+            )}
+          </Col>
           <Col sm={12}>
             <Button type="submit" variant="cta" expanded loading={props.isLoading}>
-              Publicar missão
+              {t.quest.publish}
             </Button>
           </Col>
           {props.errorMessage && (

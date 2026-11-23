@@ -79,32 +79,33 @@
 
 /* Dark Mode Variables */
 .dark {
-  --color-background-medium: rgb(15 23 42);
-  --color-background-strong: rgb(2 6 23);
+  /* "Taverna Noturna & Obsidiana Dourada": warm obsidian surfaces with antique-gold frames (WCAG AA text). */
+  --color-background-medium: rgb(19 16 24);
+  --color-background-strong: rgb(48 39 58);
 
-  --color-neutral-xxsoft: rgb(22 32 52);
-  --color-neutral-xsoft: rgb(51 65 85);
-  --color-neutral-soft: rgb(71 85 105);
-  --color-neutral-medium: rgb(100 116 139);
-  --color-neutral-strong: rgb(226 232 240);
-  --color-neutral-xstrong: rgb(241 245 249);
-  --color-neutral-xxstrong: rgb(248 250 252);
+  --color-neutral-xxsoft: rgb(30 25 38);
+  --color-neutral-xsoft: rgb(44 37 56);
+  --color-neutral-soft: rgb(78 66 96);
+  --color-neutral-medium: rgb(148 136 168);
+  --color-neutral-strong: rgb(236 230 244);
+  --color-neutral-xstrong: rgb(244 240 250);
+  --color-neutral-xxstrong: rgb(250 248 253);
 
-  --tinta-2: #cbd5e1;
-  --tinta-3: #94a3b8;
-  --ouro-escuro: #facc15;
-  --pergaminho-coluna: #1e293b;
-  --pergaminho-campo: #0f172a;
-  --contador-coluna-fundo: rgb(63 90 126);
-  --ficha-fundo: rgb(63 90 126);
-  --ficha-texto: #f1f5f9;
-  --ficha-apoio: #94a3b8;
-  --ficha-borda: #334155;
-  --ficha-nome: #f8fafc;
-  --ficha-rotulo: #cbd5e1;
-  --ficha-xp-rotulo: #e2e8f0;
-  --ficha-xp-trilho: #020617;
-  --avatar-texto: #f8fafc;
+  --tinta-2: #d9d0e6;
+  --tinta-3: #aa9fbe;
+  --ouro-escuro: #e3c475;
+  --pergaminho-coluna: #191521;
+  --pergaminho-campo: #120f18;
+  --contador-coluna-fundo: rgb(68 54 36);
+  --ficha-fundo: rgb(28 22 33);
+  --ficha-texto: #f1e8d4;
+  --ficha-apoio: #bfb2a0;
+  --ficha-borda: #8c6a2f;
+  --ficha-nome: #f6ecd2;
+  --ficha-rotulo: #cdbfa8;
+  --ficha-xp-rotulo: #e6dac0;
+  --ficha-xp-trilho: #0d0a12;
+  --avatar-texto: #f8f0da;
 
   /* Feedback Colors (accessible for dark backgrounds) */
   --color-feedback-success-soft: rgb(34 60 45);

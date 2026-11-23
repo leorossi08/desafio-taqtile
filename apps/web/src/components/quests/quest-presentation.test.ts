@@ -3,15 +3,21 @@ import {
   QUEST_DIFFICULTY_LABEL,
   brDateToIsoEndOfDay,
   brDateToNativeDateValue,
-  calculatePlayerProgress,
+  progressFromTotalXp,
+  questXpDelta,
   formatDateInputMask,
   formatQuestAge,
   formatQuestDueDate,
+  describeQuestEvent,
+  formatQuestAge as formatAge,
+  formatTimeInputMask,
+  hasExplicitDueTime,
+  isValidTime,
+  isoToBrTime,
   getLevelTitle,
   isQuestOverdue,
   isoToBrDate,
   nativeDateValueToBrDate,
-  sortQuestsByXp,
 } from './quest-presentation';
 
 describe('quest-presentation', () => {
@@ -29,65 +35,36 @@ describe('quest-presentation', () => {
     expect(formatQuestAge(oneHourAgo)).toBe('Aberta há cerca de 1 hora');
   });
 
-  describe('calculatePlayerProgress', () => {
-    it('returns level 1 and 0 XP when there are no resolved quests', () => {
-      const result = calculatePlayerProgress([
-        { status: 'open', xpReward: 25 },
-        { status: 'in_progress', xpReward: 50 },
-      ]);
-
-      expect(result).toEqual({
-        totalXp: 0,
-        level: 1,
-        currentLevelXp: 0,
-        progressPercent: 0,
-      });
+  describe('progressFromTotalXp', () => {
+    it('returns level 1 and 0 XP for no experience', () => {
+      expect(progressFromTotalXp(0)).toEqual({ totalXp: 0, level: 1, currentLevelXp: 0, progressPercent: 0 });
     });
 
-    it('sums XP of resolved quests and computes current level progress', () => {
-      const result = calculatePlayerProgress([
-        { status: 'resolved', xpReward: 25 },
-        { status: 'resolved', xpReward: 50 },
-        { status: 'in_progress', xpReward: 10 },
-      ]);
-
-      expect(result).toEqual({
-        totalXp: 75,
-        level: 1,
-        currentLevelXp: 75,
-        progressPercent: 75,
-      });
+    it('computes the progress inside the current level', () => {
+      expect(progressFromTotalXp(75)).toEqual({ totalXp: 75, level: 1, currentLevelXp: 75, progressPercent: 75 });
     });
 
     it('increments level every 100 XP', () => {
-      const result = calculatePlayerProgress([
-        { status: 'resolved', xpReward: 50 },
-        { status: 'resolved', xpReward: 50 },
-        { status: 'resolved', xpReward: 25 },
-      ]);
+      expect(progressFromTotalXp(125)).toEqual({ totalXp: 125, level: 2, currentLevelXp: 25, progressPercent: 25 });
+    });
 
-      expect(result).toEqual({
-        totalXp: 125,
-        level: 2,
-        currentLevelXp: 25,
-        progressPercent: 25,
-      });
+    it('never goes negative', () => {
+      expect(progressFromTotalXp(-30).totalXp).toBe(0);
     });
   });
 
-  describe('sortQuestsByXp', () => {
-    const list = [{ xpReward: 10 }, { xpReward: 50 }, { xpReward: 25 }];
-
-    it('returns original list for default order', () => {
-      expect(sortQuestsByXp(list, 'default')).toEqual(list);
+  describe('questXpDelta', () => {
+    it('adds XP when a quest becomes resolved', () => {
+      expect(questXpDelta('in_progress', 'resolved', 50)).toBe(50);
     });
 
-    it('sorts descending by xpReward for desc order', () => {
-      expect(sortQuestsByXp(list, 'desc')).toEqual([{ xpReward: 50 }, { xpReward: 25 }, { xpReward: 10 }]);
+    it('removes XP when a resolved quest is reopened', () => {
+      expect(questXpDelta('resolved', 'in_progress', 50)).toBe(-50);
     });
 
-    it('sorts ascending by xpReward for asc order', () => {
-      expect(sortQuestsByXp(list, 'asc')).toEqual([{ xpReward: 10 }, { xpReward: 25 }, { xpReward: 50 }]);
+    it('is zero for moves that do not touch the resolved column', () => {
+      expect(questXpDelta('open', 'in_progress', 50)).toBe(0);
+      expect(questXpDelta('open', 'open', 50)).toBe(0);
     });
   });
 
@@ -130,6 +107,61 @@ describe('quest-presentation', () => {
     });
   });
 
+  describe('due time (HH:mm)', () => {
+    it('masks time input progressively', () => {
+      expect(formatTimeInputMask('1')).toBe('1');
+      expect(formatTimeInputMask('14')).toBe('14');
+      expect(formatTimeInputMask('143')).toBe('14:3');
+      expect(formatTimeInputMask('1430')).toBe('14:30');
+      expect(formatTimeInputMask('14:30xx99')).toBe('14:30');
+      expect(formatTimeInputMask('')).toBe('');
+    });
+
+    it('validates times between 00:00 and 23:59', () => {
+      expect(isValidTime('00:00')).toBe(true);
+      expect(isValidTime('23:59')).toBe(true);
+      expect(isValidTime('14:30')).toBe(true);
+      expect(isValidTime('24:00')).toBe(false);
+      expect(isValidTime('25:99')).toBe(false);
+      expect(isValidTime('12:60')).toBe(false);
+      expect(isValidTime('1:30')).toBe(false);
+      expect(isValidTime('')).toBe(false);
+    });
+
+    it('tells explicit times from the end-of-day / midnight sentinels', () => {
+      expect(hasExplicitDueTime('2026-12-31T14:30:00.000Z')).toBe(true);
+      expect(hasExplicitDueTime('2026-12-31T23:59:00.000Z')).toBe(true);
+      expect(hasExplicitDueTime('2026-12-31T23:59:59.000Z')).toBe(false);
+      expect(hasExplicitDueTime('2026-12-31T00:00:00.000Z')).toBe(false);
+      expect(hasExplicitDueTime(null)).toBe(false);
+      expect(hasExplicitDueTime(undefined)).toBe(false);
+      expect(hasExplicitDueTime('garbage')).toBe(false);
+    });
+
+    it('extracts HH:mm only when the time is explicit', () => {
+      expect(isoToBrTime('2026-11-20T14:30:00.000Z')).toBe('14:30');
+      expect(isoToBrTime('2026-11-20T23:59:59.000Z')).toBe('');
+      expect(isoToBrTime(null)).toBe('');
+    });
+
+    it('builds the ISO instant with the time, keeping the end of day by default', () => {
+      expect(brDateToIsoEndOfDay('31/12/2026', '14:30')).toBe('2026-12-31T14:30:00.000Z');
+      expect(brDateToIsoEndOfDay('31/12/2026', '00:05')).toBe('2026-12-31T00:05:00.000Z');
+      expect(brDateToIsoEndOfDay('31/12/2026', '')).toBe('2026-12-31T23:59:59.000Z');
+      expect(brDateToIsoEndOfDay('31/12/2026', '   ')).toBe('2026-12-31T23:59:59.000Z');
+      expect(brDateToIsoEndOfDay('31/12/2026')).toBe('2026-12-31T23:59:59.000Z');
+      expect(brDateToIsoEndOfDay('31/12/2026', '25:99')).toBeNull();
+      expect(brDateToIsoEndOfDay('31/02/2026', '10:00')).toBeNull();
+    });
+
+    it('formats the deadline with and without time for both locales', () => {
+      expect(formatQuestDueDate('2026-12-25T23:59:59.000Z')).toBe('Prazo: 25/12/2026');
+      expect(formatQuestDueDate('2026-12-25T14:30:00.000Z')).toBe('Prazo: 25/12/2026 às 14:30');
+      expect(formatQuestDueDate('2026-12-25T23:59:59.000Z', 'en-US')).toBe('Due: 12/25/2026');
+      expect(formatQuestDueDate('2026-12-25T14:30:00.000Z', 'en-US')).toBe('Due: 12/25/2026 at 14:30');
+    });
+  });
+
   describe('Brazilian dd/mm/yyyy date input helpers', () => {
     it('masks numeric input progressively as dd/mm/yyyy', () => {
       expect(formatDateInputMask('3')).toBe('3');
@@ -162,6 +194,26 @@ describe('quest-presentation', () => {
       expect(brDateToNativeDateValue('31/12/2026')).toBe('2026-12-31');
       expect(brDateToNativeDateValue('31/02/2026')).toBe('');
       expect(brDateToNativeDateValue('12/05')).toBe('');
+    });
+  });
+
+  describe('localized helpers', () => {
+    it('describes timeline events in both languages', () => {
+      const event = { type: 'status_changed', payload: { from: 'open', to: 'in_progress' } };
+      expect(describeQuestEvent(event)).toBe('Movida de Pergaminhos Novos para Em Jornada.');
+      expect(describeQuestEvent(event, 'en-US')).toBe('Moved from New Scrolls to On a Journey.');
+      expect(describeQuestEvent({ type: 'step_completed', payload: { title: 'A' } }, 'en-US')).toBe(
+        'Step "A" completed.',
+      );
+      expect(describeQuestEvent({ type: 'updated', payload: { fields: ['dueDate'] } }, 'en-US')).toBe(
+        'Quest edited (deadline).',
+      );
+    });
+
+    it('formats the quest age and level title per locale', () => {
+      const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+      expect(formatAge(oneHourAgo, 'en-US')).toBe('Opened about 1 hour ago');
+      expect(getLevelTitle(3, 'en-US')).toBe('Warrior');
     });
   });
 });

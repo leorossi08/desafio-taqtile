@@ -180,4 +180,66 @@ describe('CreateQuestModal', () => {
       tags: ['frontend', 'urgent'],
     });
   });
+
+  it('submits the deadline with the chosen time', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn().mockResolvedValue(true);
+    render(<CreateQuestModal opened onClose={vi.fn()} onSubmit={onSubmit} isLoading={false} />);
+
+    await user.type(screen.getByLabelText('Título da missão'), 'Com horário');
+    await user.type(screen.getByLabelText('Descrição'), 'Reunião');
+    await user.type(screen.getByLabelText('Prazo'), '31122026');
+    const time = screen.getByLabelText('Horário do prazo');
+    await user.type(time, '1430');
+    expect(time).toHaveValue('14:30');
+    await user.click(screen.getByRole('button', { name: 'Publicar missão' }));
+
+    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ dueDate: '2026-12-31T14:30:00.000Z' }));
+  });
+
+  it('rejects an invalid time and focuses the time field', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn();
+    render(<CreateQuestModal opened onClose={vi.fn()} onSubmit={onSubmit} isLoading={false} />);
+
+    await user.type(screen.getByLabelText('Título da missão'), 'Horário ruim');
+    await user.type(screen.getByLabelText('Descrição'), 'Desc');
+    await user.type(screen.getByLabelText('Prazo'), '31122026');
+    await user.type(screen.getByLabelText('Horário do prazo'), '2599');
+    await user.click(screen.getByRole('button', { name: 'Publicar missão' }));
+
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(screen.getByLabelText('Horário do prazo')).toHaveFocus();
+    expect(screen.getByText('Informe um horário válido no formato hh:mm.')).toBeInTheDocument();
+  });
+
+  it('rejects a time without a date and focuses the date field', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn();
+    render(<CreateQuestModal opened onClose={vi.fn()} onSubmit={onSubmit} isLoading={false} />);
+
+    await user.type(screen.getByLabelText('Título da missão'), 'Só hora');
+    await user.type(screen.getByLabelText('Descrição'), 'Desc');
+    await user.type(screen.getByLabelText('Horário do prazo'), '1000');
+    await user.click(screen.getByRole('button', { name: 'Publicar missão' }));
+
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(screen.getByLabelText('Prazo')).toHaveFocus();
+    expect(screen.getByText('Informe uma data válida no formato dd/mm/aaaa.')).toBeInTheDocument();
+  });
+
+  it('pre-fills date and time from the initial values (e.g. a duplicated quest)', () => {
+    render(
+      <CreateQuestModal
+        opened
+        onClose={vi.fn()}
+        onSubmit={vi.fn()}
+        isLoading={false}
+        initialValues={{ dueDate: '2026-11-20T14:30:00.000Z' }}
+      />,
+    );
+
+    expect(screen.getByLabelText('Prazo')).toHaveValue('20/11/2026');
+    expect(screen.getByLabelText('Horário do prazo')).toHaveValue('14:30');
+  });
 });

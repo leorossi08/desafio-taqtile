@@ -1,14 +1,9 @@
 import { FaIcon } from '@atomic/atm.fa-icon';
+import { useI18n } from '@core/i18n/i18n.context';
 import type { Quest, QuestStatus } from '@domain/model/quest.model';
 import { RiArrowLeftLine, RiArrowRightLine, RiDeleteBinLine, RiEditLine, RiFileCopyLine } from 'react-icons/ri';
 import { style } from './quest-card.component.style';
-import {
-  ADVANCE_LABEL,
-  QUEST_DIFFICULTY_LABEL,
-  formatQuestAge,
-  formatQuestDueDate,
-  isQuestOverdue,
-} from './quest-presentation';
+import { formatQuestAge, formatQuestDueDate, isQuestOverdue } from './quest-presentation';
 
 interface QuestCardProps {
   quest: Quest;
@@ -19,6 +14,8 @@ interface QuestCardProps {
   onDuplicate?: (quest: Quest) => void;
   onMoveBackward?: (quest: Quest) => void;
   onMoveForward?: (quest: Quest) => void;
+  onOpen?: (quest: Quest) => void;
+  onFocus?: (quest: Quest) => void;
   draggable?: boolean;
 }
 
@@ -32,11 +29,14 @@ export function QuestCard(props: QuestCardProps) {
     onDuplicate,
     onMoveBackward,
     onMoveForward,
+    onOpen,
+    onFocus,
     draggable = true,
   } = props;
-  const advanceLabel = ADVANCE_LABEL[columnStatus];
+  const { t, locale } = useI18n();
+  const advanceLabel = t.board.advance[columnStatus];
   const isOverdue = isQuestOverdue(quest);
-  const classes = style({ columnStatus, overdue: isOverdue });
+  const classes = style({ columnStatus, difficulty: quest.difficulty, overdue: isOverdue });
 
   return (
     // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions
@@ -48,14 +48,35 @@ export function QuestCard(props: QuestCardProps) {
       }}
       className={classes.card()}>
       <div className={classes.header()}>
-        <h3 className={classes.title()}>{quest.title}</h3>
+        <h3 className={classes.title()}>
+          {onOpen ? (
+            <button
+              type="button"
+              className="qb-card-title-button"
+              aria-label={t.board.card.open(quest.title)}
+              onClick={() => onOpen(quest)}>
+              {quest.title}
+            </button>
+          ) : (
+            quest.title
+          )}
+        </h3>
         <div className={classes.actions()}>
+          {onFocus && columnStatus !== 'resolved' && (
+            <button
+              type="button"
+              onClick={() => onFocus(quest)}
+              className={classes.actionButton()}
+              aria-label={t.board.card.focus(quest.title)}>
+              🍅
+            </button>
+          )}
           {onMoveBackward && (
             <button
               type="button"
               onClick={() => onMoveBackward(quest)}
               className={classes.actionButton()}
-              aria-label={`Mover missão ${quest.title} para coluna anterior`}>
+              aria-label={t.board.card.moveBackward(quest.title)}>
               <RiArrowLeftLine className={classes.actionIcon()} />
             </button>
           )}
@@ -64,7 +85,7 @@ export function QuestCard(props: QuestCardProps) {
               type="button"
               onClick={() => onMoveForward(quest)}
               className={classes.actionButton()}
-              aria-label={`Mover missão ${quest.title} para próxima coluna`}>
+              aria-label={t.board.card.moveForward(quest.title)}>
               <RiArrowRightLine className={classes.actionIcon()} />
             </button>
           )}
@@ -73,7 +94,7 @@ export function QuestCard(props: QuestCardProps) {
               type="button"
               onClick={() => onDuplicate(quest)}
               className={classes.actionButton()}
-              aria-label={`Duplicar missão ${quest.title}`}>
+              aria-label={t.board.card.duplicate(quest.title)}>
               <RiFileCopyLine className={classes.actionIcon()} />
             </button>
           )}
@@ -82,7 +103,7 @@ export function QuestCard(props: QuestCardProps) {
               type="button"
               onClick={() => onEdit(quest)}
               className={classes.actionButton()}
-              aria-label={`Editar missão ${quest.title}`}>
+              aria-label={t.board.card.edit(quest.title)}>
               <RiEditLine className={classes.actionIcon()} />
             </button>
           )}
@@ -91,16 +112,27 @@ export function QuestCard(props: QuestCardProps) {
               type="button"
               onClick={() => onDelete(quest)}
               className={classes.deleteButton()}
-              aria-label={`Excluir missão ${quest.title}`}>
+              aria-label={t.board.card.remove(quest.title)}>
               <RiDeleteBinLine className={classes.actionIcon()} />
             </button>
           )}
         </div>
       </div>
       <p className={classes.description()}>{quest.description}</p>
+      {(quest.stepsCount ?? 0) > 0 && (
+        <div className="qb-mini-progress">
+          <span>{t.board.card.steps(quest.completedStepsCount ?? 0, quest.stepsCount ?? 0)}</span>
+          <progress
+            className="qb-progress"
+            value={quest.completedStepsCount ?? 0}
+            max={quest.stepsCount}
+            aria-label={t.board.card.stepsProgress(quest.title)}
+          />
+        </div>
+      )}
       <div className={classes.tags()}>
-        <span className={classes.difficulty()}>{QUEST_DIFFICULTY_LABEL[quest.difficulty]}</span>
-        {isOverdue && <span className={classes.overdueBadge()}>⚠️ Atrasada</span>}
+        <span className={classes.difficulty()}>{t.board.difficulty[quest.difficulty]}</span>
+        {isOverdue && <span className={classes.overdueBadge()}>{t.board.overdue}</span>}
         {quest.tags &&
           quest.tags.length > 0 &&
           quest.tags.map(tag => (
@@ -115,8 +147,8 @@ export function QuestCard(props: QuestCardProps) {
           {quest.xpReward} XP
         </span>
         <div className={classes.dates()}>
-          {quest.dueDate && <span className={classes.meta()}>{formatQuestDueDate(quest.dueDate)}</span>}
-          <span className={classes.meta()}>{formatQuestAge(quest.createdAt)}</span>
+          {quest.dueDate && <span className={classes.meta()}>{formatQuestDueDate(quest.dueDate, locale)}</span>}
+          <span className={classes.meta()}>{formatQuestAge(quest.createdAt, locale)}</span>
         </div>
       </div>
       {advanceLabel ? (
@@ -126,7 +158,7 @@ export function QuestCard(props: QuestCardProps) {
       ) : (
         <div className={classes.completed()}>
           <FaIcon.Check className={classes.completedIcon()} />
-          Cantada pelos bardos
+          {t.board.completed}
         </div>
       )}
     </article>

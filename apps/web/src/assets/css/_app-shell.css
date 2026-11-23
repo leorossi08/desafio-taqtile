@@ -1,0 +1,173 @@
+/* Persistent top bar of the authenticated app */
+.qb-shell__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 12px 16px 8px;
+  background: color-mix(in srgb, var(--color-background) 85%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--color-background-strong) 45%, transparent);
+  backdrop-filter: blur(4px);
+}
+
+.qb-shell__nav,
+.qb-shell__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.qb-shell__link {
+  padding: 6px 14px;
+  color: var(--tinta-2);
+  border: 1px solid transparent;
+  border-radius: 9999px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.qb-shell__link:hover {
+  border-color: var(--color-primary);
+}
+
+.qb-shell__link--active {
+  color: var(--color-neutral-xxstrong);
+  background: var(--color-primary);
+}
+
+.qb-shell__link:focus-visible,
+.qb-shell__icon-button:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.qb-shell__icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  cursor: pointer;
+  color: var(--tinta-2);
+  background: var(--color-neutral-xsoft);
+  border: 1px solid var(--color-background-strong);
+  border-radius: 9999px;
+  font-weight: 700;
+}
+
+.qb-shell__icon-button:hover {
+  border-color: var(--color-primary);
+}
+
+.qb-shell__status {
+  width: 10px;
+  height: 10px;
+  border-radius: 9999px;
+}
+
+.qb-shell__status--connected {
+  background: var(--color-feedback-success);
+}
+
+.qb-shell__status--reconnecting {
+  background: var(--color-feedback-warning);
+}
+
+.qb-shell__status--disconnected {
+  background: var(--color-neutral-soft);
+}
+
+/* Language switcher (flags) */
+.qb-lang {
+  display: inline-flex;
+  gap: 2px;
+  margin: 0;
+  padding: 2px;
+  background: var(--color-neutral-xsoft);
+  border: 1px solid var(--color-background-strong);
+  border-radius: 9999px;
+}
+
+.qb-lang__option {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 30px;
+  padding: 2px 10px 2px 8px;
+  cursor: pointer;
+  color: var(--tinta-2);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 9999px;
+  font-size: 12px;
+  font-weight: 700;
+  opacity: 0.65;
+  transition:
+    opacity 0.15s,
+    border-color 0.15s;
+}
+
+.qb-lang__option:hover {
+  opacity: 1;
+}
+
+.qb-lang__option:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 1px;
+}
+
+.qb-lang__option--active {
+  background: color-mix(in srgb, var(--color-primary) 20%, transparent);
+  border-color: var(--color-primary);
+  opacity: 1;
+}
+
+.qb-lang__option svg {
+  border-radius: 2px;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.15);
+}
+
+.qb-auth-lang {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 8px;
+}
+
+.qb-shell__status--connected {
+  animation: qb-pulse 2.4s ease-in-out infinite;
+}
+
+@keyframes qb-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-feedback-success) 55%, transparent);
+  }
+  50% {
+    box-shadow: 0 0 0 5px transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .qb-shell__status--connected {
+    animation: none;
+  }
+}
+
+@media (max-width: 639px) {
+  .qb-shell__actions {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .qb-shell__icon-button {
+    width: 38px;
+    height: 38px;
+  }
+
+  .qb-shell__link {
+    padding: 8px 14px;
+  }
+}

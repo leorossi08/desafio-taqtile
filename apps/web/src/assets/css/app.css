@@ -13,5 +13,15 @@
 @import "./_animation.css" layer(utilities);
 @import "./_darkmode.css" layer(utilities);
 @import "./_background-image.css";
+@import "./_toast.css" layer(components);
+@import "./_drawer.css" layer(components);
+@import "./_trash.css" layer(components);
+@import "./_board-controls.css" layer(components);
+@import "./_markdown.css" layer(components);
+@import "./_quest-detail.css" layer(components);
+@import "./_achievements.css" layer(components);
+@import "./_pomodoro.css" layer(components);
+@import "./_app-shell.css" layer(components);
+@import "./_calendar.css" layer(components);
 
 @custom-variant dark (&:where(.dark, .dark *));

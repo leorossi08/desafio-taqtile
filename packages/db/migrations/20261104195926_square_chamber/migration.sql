@@ -1,1 +1,0 @@
-ALTER TABLE "quest" ADD COLUMN "due_date" timestamp(6) with time zone;

@@ -18,17 +18,54 @@ test.describe('Quest Board - Critical Progression Flow', () => {
   test.beforeEach(async ({ page }) => {
     questsStore = [];
 
+    await page.route('**/api/v1/player/me', async route => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          id: 'p_e2e',
+          email: 'hero@guilda.dev',
+          displayName: 'Aldric',
+          avatarIcon: 'shield',
+          createdAt: '2026-01-01T00:00:00.000Z',
+        }),
+      });
+    });
+
+    await page.route('**/api/v1/player/progress', async route => {
+      const resolved = questsStore.filter(q => q.status === 'resolved');
+      const totalXp = resolved.reduce((sum, q) => sum + q.xpReward, 0);
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          totalXp,
+          level: Math.floor(totalXp / 100) + 1,
+          currentLevelXp: totalXp % 100,
+          progressPercent: totalXp % 100,
+          countsByStatus: {
+            open: questsStore.filter(q => q.status === 'open').length,
+            inProgress: questsStore.filter(q => q.status === 'in_progress').length,
+            resolved: resolved.length,
+          },
+          overdueCount: 0,
+        }),
+      });
+    });
+
     await page.route('**/api/v1/quests**', async route => {
       const method = route.request().method();
       const url = new URL(route.request().url());
 
       if (method === 'GET' && !url.pathname.match(/\/quests\/[^/]+$/)) {
+        const statusFilter = url.searchParams.get('status');
+        const nodes = statusFilter ? questsStore.filter(q => q.status === statusFilter) : questsStore;
         await route.fulfill({
           status: 200,
           contentType: 'application/json',
           body: JSON.stringify({
-            nodes: questsStore,
-            count: questsStore.length,
+            nodes,
+            count: nodes.length,
             pageInfo: {
               limit: 50,
               offset: 0,
@@ -241,5 +278,40 @@ test.describe('Quest Board - Critical Progression Flow', () => {
     await expect(page.getByText('0 / 100 XP')).toBeVisible();
     const progressBar = page.getByRole('progressbar', { name: 'Experiência até o próximo nível' });
     await expect(progressBar).toHaveAttribute('aria-valuenow', '0');
+  });
+
+  test('redirects unauthenticated users to /login and enters the board after login', async ({ page }) => {
+    await page.unroute('**/api/v1/player/me');
+    await page.route('**/api/v1/player/me', async route => {
+      await route.fulfill({
+        status: 401,
+        contentType: 'application/json',
+        body: JSON.stringify({ errors: [{ code: 'AUTH_02', message: 'Sessão expirada ou não autenticada.' }] }),
+      });
+    });
+    await page.route('**/api/v1/auth/login', async route => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          id: 'p_e2e',
+          email: 'hero@guilda.dev',
+          displayName: 'Aldric',
+          avatarIcon: 'shield',
+          createdAt: '2026-01-01T00:00:00.000Z',
+        }),
+      });
+    });
+
+    await page.goto('/');
+    await expect(page).toHaveURL(/\/login$/);
+    await expect(page.getByRole('heading', { name: 'Entrar na Taverna' })).toBeVisible();
+
+    await page.getByLabel('E-mail').fill('hero@guilda.dev');
+    await page.getByLabel('Senha', { exact: true }).fill('secret-password');
+    await page.getByRole('button', { name: 'Entrar' }).click();
+
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.getByRole('heading', { name: 'Quadro da Guilda' })).toBeVisible();
   });
 });

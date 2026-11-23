@@ -2,19 +2,24 @@
   "name": "quest-board",
   "version": "0.0.1",
   "scripts": {
-    "dev": "nx run-many -t dev --output-style=stream",
-    "lint": "oxlint && oxfmt --check .",
-    "lint:fix": "oxlint --fix && oxfmt .",
-    "db:generate": "nx run-many -t migrate:generate --output-style=stream",
-    "migrate": "nx run-many -t migrate --output-style=stream",
-    "migrate:test": "nx run-many -t migrate:test --output-style=stream",
-    "migrate:generate": "nx run-many -t migrate:generate --output-style=stream",
+    "dev": "sh -c 'bun run dev:api & bun run dev:web & wait'",
+    "dev:api": "uv run --directory apps/api uvicorn quest_api.main:app --reload --host 0.0.0.0 --port 3000",
+    "dev:web": "bun run --cwd apps/web dev",
+    "lint": "bun run lint:web && bun run lint:api",
+    "lint:web": "oxlint && oxfmt --check .",
+    "lint:api": "uv run --directory apps/api ruff check . && uv run --directory apps/api ruff format --check .",
+    "lint:fix": "oxlint --fix && oxfmt . && uv run --directory apps/api ruff check --fix . && uv run --directory apps/api ruff format .",
+    "db:generate": "uv run --directory apps/api alembic revision --autogenerate",
+    "migrate": "uv run --directory apps/api alembic upgrade head",
+    "migrate:test": "MIGRATE_ENV_FILE=test.env uv run --directory apps/api alembic upgrade head",
     "nx:reset": "nx reset",
     "packages:check": "syncpack lint",
     "pretest": "bun run lint",
-    "test": "nx run-many -t test --output-style=stream --parallel=false",
+    "test": "bun run test:api && bun run test:web",
+    "test:api": "uv run --directory apps/api pytest",
+    "test:web": "bun run --cwd apps/web test",
     "test:e2e": "bun run --cwd apps/web test:e2e",
-    "typecheck": "nx run-many -t typecheck --output-style=stream"
+    "typecheck": "bun run --cwd apps/web typecheck"
   },
   "devDependencies": {
     "@nx/js": "23.1.0",
@@ -36,5 +41,5 @@
     "qs": "6.15.3"
   },
   "packageManager": "bun@1.4.0",
-  "workspaces": ["apps/*", "packages/*"]
+  "workspaces": ["apps/web"]
 }

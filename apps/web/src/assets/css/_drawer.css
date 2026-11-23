@@ -1,0 +1,86 @@
+/* Side drawer (Radix Dialog) — shared by the trash drawer and, later, the quest detail drawer */
+.qb-drawer-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: rgb(0 0 0 / 0.4);
+}
+
+.qb-drawer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 51;
+  display: flex;
+  flex-direction: column;
+  width: min(480px, 100vw);
+  color: var(--color-neutral-strong);
+  background: var(--color-background);
+  border-left: 1px solid var(--color-background-strong);
+  box-shadow: -8px 0 24px rgb(0 0 0 / 0.25);
+}
+
+.qb-drawer__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 20px 20px 12px;
+  border-bottom: 1px solid var(--color-background-strong);
+}
+
+.qb-drawer__title {
+  margin: 0;
+  font-family: var(--font-secondary, serif);
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.qb-drawer__subtitle {
+  margin: 2px 0 0;
+  color: var(--tinta-3);
+  font-size: 14px;
+  font-style: italic;
+}
+
+.qb-drawer__close {
+  padding: 4px 8px;
+  cursor: pointer;
+  color: var(--tinta-2);
+  background: transparent;
+  border: 0;
+  border-radius: 4px;
+  font-size: 22px;
+  line-height: 1;
+}
+
+.qb-drawer__close:focus-visible {
+  outline: 2px solid var(--color-primary);
+}
+
+.qb-drawer__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 20px;
+  overflow-y: auto;
+}
+
+.qb-drawer__empty,
+.qb-drawer__error {
+  padding: 24px 16px;
+  text-align: center;
+  color: var(--tinta-3);
+  background: var(--pergaminho-campo);
+  border: 1px dashed var(--color-background-strong);
+  border-radius: 6px;
+  font-style: italic;
+}
+
+.qb-drawer__error {
+  color: var(--color-feedback-danger);
+  border-color: var(--color-feedback-danger);
+  font-style: normal;
+}

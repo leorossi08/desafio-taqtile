@@ -1,6 +1,10 @@
-import type { QuestDifficulty, QuestStatus } from '@domain/model/quest.model';
+import { TRANSLATIONS, type Locale } from '@core/i18n/translations';
+import type { DueFilter, QuestDifficulty, QuestSortBy, QuestStatus } from '@domain/model/quest.model';
 import { formatDistanceToNow } from 'date-fns';
+import { enUS } from 'date-fns/locale/en-US';
 import { ptBR } from 'date-fns/locale/pt-BR';
+
+const DATE_FNS_LOCALE = { 'pt-BR': ptBR, 'en-US': enUS } as const;
 
 export const QUEST_STATUS_COLUMNS: Array<{ status: QuestStatus; title: string; subtitle: string }> = [
   { status: 'open', title: 'Pergaminhos Novos', subtitle: 'À espera de um campeão' },
@@ -35,8 +39,13 @@ export const ADVANCE_LABEL: Partial<Record<QuestStatus, string>> = {
   in_progress: 'Selar a vitória',
 };
 
-export function formatQuestAge(createdAt: string): string {
-  return `Aberta há ${formatDistanceToNow(new Date(createdAt), { locale: ptBR })}`;
+export function formatQuestAge(createdAt: string, locale: Locale = 'pt-BR'): string {
+  return TRANSLATIONS[locale].board.age(formatDistanceToNow(new Date(createdAt), { locale: DATE_FNS_LOCALE[locale] }));
+}
+
+/** Distance like "3 days" in the given locale (used by the graveyard). */
+export function formatDistance(date: string, locale: Locale = 'pt-BR'): string {
+  return formatDistanceToNow(new Date(date), { locale: DATE_FNS_LOCALE[locale] });
 }
 
 export function isQuestOverdue(quest: { dueDate?: string | null; status: QuestStatus }): boolean {
@@ -46,52 +55,101 @@ export function isQuestOverdue(quest: { dueDate?: string | null; status: QuestSt
   return new Date(quest.dueDate).getTime() < Date.now();
 }
 
-export function formatQuestDueDate(dueDate: string): string {
-  const date = new Date(dueDate);
-  return `Prazo: ${date.toLocaleDateString('pt-BR', { timeZone: 'UTC' })}`;
+export type DueLocale = 'pt-BR' | 'en-US';
+
+const END_OF_DAY_TIME = '23:59:59';
+const MIDNIGHT_TIME = '00:00:00';
+
+/**
+ * Due dates are stored as UTC instants. A date-only due date is saved as end of day (T23:59:59); quests created before
+ * time support may also sit at midnight (T00:00:00). Both mean "no specific time".
+ */
+export function hasExplicitDueTime(iso?: string | null): boolean {
+  if (!iso) {
+    return false;
+  }
+  const match = iso.match(/^\d{4}-\d{2}-\d{2}T(\d{2}:\d{2}:\d{2})/);
+  if (!match) {
+    return false;
+  }
+  return match[1] !== END_OF_DAY_TIME && match[1] !== MIDNIGHT_TIME;
 }
 
-export function calculatePlayerProgress(quests: Array<{ status: QuestStatus; xpReward: number }>) {
-  const totalXp = quests.filter(q => q.status === 'resolved').reduce((sum, q) => sum + q.xpReward, 0);
+/** `HH:mm` (UTC) of an explicit due time, or '' when the quest only has a date. */
+export function isoToBrTime(iso?: string | null): string {
+  if (!iso || !hasExplicitDueTime(iso)) {
+    return '';
+  }
+  return iso.slice(11, 16);
+}
 
-  const level = Math.floor(totalXp / 100) + 1;
-  const currentLevelXp = totalXp % 100;
-  const progressPercent = currentLevelXp;
+/** Progressive `HH:mm` mask: "1430" -> "14:30". */
+export function formatTimeInputMask(raw: string): string {
+  const digits = raw.replace(/\D/g, '').slice(0, 4);
+  if (digits.length <= 2) {
+    return digits;
+  }
+  return `${digits.slice(0, 2)}:${digits.slice(2)}`;
+}
 
+export function isValidTime(hhmm: string): boolean {
+  const match = hhmm.match(/^(\d{2}):(\d{2})$/);
+  if (!match) {
+    return false;
+  }
+  return Number(match[1]) <= 23 && Number(match[2]) <= 59;
+}
+
+export function formatQuestDueDate(dueDate: string, locale: DueLocale = 'pt-BR'): string {
+  const date = new Date(dueDate);
+  const day = date.toLocaleDateString(locale, { timeZone: 'UTC', year: 'numeric', month: '2-digit', day: '2-digit' });
+  const prefix = locale === 'en-US' ? 'Due' : 'Prazo';
+  if (!hasExplicitDueTime(dueDate)) {
+    return `${prefix}: ${day}`;
+  }
+  return `${prefix}: ${day} ${locale === 'en-US' ? 'at' : 'às'} ${isoToBrTime(dueDate)}`;
+}
+
+export const XP_PER_LEVEL = 100;
+
+export function questXpDelta(serverStatus: QuestStatus, effectiveStatus: QuestStatus, xpReward: number): number {
+  if (serverStatus === effectiveStatus) {
+    return 0;
+  }
+  if (effectiveStatus === 'resolved') {
+    return xpReward;
+  }
+  return serverStatus === 'resolved' ? -xpReward : 0;
+}
+
+export function progressFromTotalXp(totalXp: number) {
+  const safeXp = Math.max(0, totalXp);
+  const currentLevelXp = safeXp % XP_PER_LEVEL;
   return {
-    totalXp,
-    level,
+    totalXp: safeXp,
+    level: Math.floor(safeXp / XP_PER_LEVEL) + 1,
     currentLevelXp,
-    progressPercent,
+    progressPercent: Math.floor((currentLevelXp * 100) / XP_PER_LEVEL),
   };
 }
 
-export type XpSortOrder = 'default' | 'desc' | 'asc';
+export const DUE_FILTER_OPTIONS: Array<{ value: DueFilter; label: string }> = [
+  { value: 'all', label: 'Todos os prazos' },
+  { value: 'overdue', label: 'Atrasadas' },
+  { value: 'due_week', label: 'Vence em 7 dias' },
+  { value: 'no_due_date', label: 'Sem prazo' },
+];
 
-export function getLevelTitle(level: number): string {
-  if (level >= 5) {
-    return 'Lenda';
-  }
-  if (level === 4) {
-    return 'Mestre';
-  }
-  if (level === 3) {
-    return 'Guerreiro';
-  }
-  if (level === 2) {
-    return 'Aventureiro';
-  }
-  return 'Recruta';
-}
+export const SORT_OPTIONS: Array<{ value: QuestSortBy; label: string }> = [
+  { value: 'created_desc', label: 'Mais recentes' },
+  { value: 'xp_desc', label: 'Maior XP primeiro' },
+  { value: 'xp_asc', label: 'Menor XP primeiro' },
+  { value: 'due_asc', label: 'Prazo mais próximo' },
+  { value: 'due_desc', label: 'Prazo mais distante' },
+];
 
-export function sortQuestsByXp<T extends { xpReward: number }>(quests: T[], order: XpSortOrder): T[] {
-  if (order === 'desc') {
-    return [...quests].sort((a, b) => b.xpReward - a.xpReward);
-  }
-  if (order === 'asc') {
-    return [...quests].sort((a, b) => a.xpReward - b.xpReward);
-  }
-  return quests;
+export function getLevelTitle(level: number, locale: Locale = 'pt-BR'): string {
+  return TRANSLATIONS[locale].hud.levelTitle(level);
 }
 
 export function formatDateInputMask(raw: string): string {
@@ -116,7 +174,8 @@ export function isoToBrDate(iso?: string | null): string {
   return `${match[3]}/${match[2]}/${match[1]}`;
 }
 
-export function brDateToIsoEndOfDay(brDate: string): string | null {
+/** `brTime` (HH:mm) is optional; without it the due date is the end of the day (T23:59:59). */
+export function brDateToIsoEndOfDay(brDate: string, brTime?: string): string | null {
   const match = brDate.trim().match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
   if (!match) {
     return null;
@@ -127,7 +186,12 @@ export function brDateToIsoEndOfDay(brDate: string): string | null {
   if (year < 1900 || month < 1 || month > 12 || day < 1 || day > 31) {
     return null;
   }
-  const date = new Date(Date.UTC(year, month - 1, day, 23, 59, 59));
+  const time = brTime?.trim() ?? '';
+  if (time && !isValidTime(time)) {
+    return null;
+  }
+  const [hours, minutes] = time ? time.split(':').map(Number) : [23, 59];
+  const date = new Date(Date.UTC(year, month - 1, day, hours, minutes, time ? 0 : 59));
   if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) {
     return null;
   }
@@ -144,4 +208,45 @@ export function brDateToNativeDateValue(brDate: string): string {
 
 export function nativeDateValueToBrDate(nativeValue: string): string {
   return isoToBrDate(nativeValue);
+}
+
+/** Human readable description of a quest timeline event, in the given locale. */
+export function describeQuestEvent(
+  event: { type: string; payload: Record<string, unknown> },
+  locale: Locale = 'pt-BR',
+): string {
+  const t = TRANSLATIONS[locale];
+  const stepTitle = typeof event.payload.title === 'string' ? `"${event.payload.title}"` : '';
+  const columnTitle = (status: unknown) =>
+    t.board.columns[status as keyof typeof t.board.columns]?.title ?? String(status);
+  switch (event.type) {
+    case 'created':
+      return t.events.created;
+    case 'updated': {
+      const fields = Array.isArray(event.payload.fields) ? (event.payload.fields as string[]) : [];
+      return t.events.updated(fields.map(field => t.events.fields[field] ?? field));
+    }
+    case 'status_changed':
+      return t.events.statusChanged(
+        columnTitle(event.payload.from),
+        columnTitle(event.payload.to),
+        Boolean(event.payload.auto),
+      );
+    case 'deleted':
+      return t.events.deleted;
+    case 'restored':
+      return t.events.restored;
+    case 'step_added':
+      return t.events.stepAdded(stepTitle);
+    case 'step_completed':
+      return t.events.stepCompleted(stepTitle);
+    case 'step_reopened':
+      return t.events.stepReopened(stepTitle);
+    case 'step_removed':
+      return t.events.stepRemoved(stepTitle);
+    case 'pomodoro_completed':
+      return t.events.pomodoroCompleted;
+    default:
+      return event.type;
+  }
 }
