@@ -38,7 +38,19 @@ async def _truncate_db() -> AsyncIterator[None]:
     yield
     factory = get_session_factory()
     async with factory() as session:
-        tables = '"player_achievements", "quest_events", "quest_steps", "quest_tags", "tags", "quest", "players"'
+        tables = ", ".join(
+            f'"{name}"'
+            for name in (
+                "pomodoro_sessions",
+                "player_achievements",
+                "quest_events",
+                "quest_steps",
+                "quest_tags",
+                "tags",
+                "quest",
+                "players",
+            )
+        )
         await session.execute(text(f"TRUNCATE TABLE {tables} RESTART IDENTITY CASCADE;"))
         await session.commit()
 

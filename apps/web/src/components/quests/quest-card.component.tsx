@@ -20,6 +20,7 @@ interface QuestCardProps {
   onMoveBackward?: (quest: Quest) => void;
   onMoveForward?: (quest: Quest) => void;
   onOpen?: (quest: Quest) => void;
+  onFocus?: (quest: Quest) => void;
   draggable?: boolean;
 }
 
@@ -34,6 +35,7 @@ export function QuestCard(props: QuestCardProps) {
     onMoveBackward,
     onMoveForward,
     onOpen,
+    onFocus,
     draggable = true,
   } = props;
   const advanceLabel = ADVANCE_LABEL[columnStatus];
@@ -64,6 +66,15 @@ export function QuestCard(props: QuestCardProps) {
           )}
         </h3>
         <div className={classes.actions()}>
+          {onFocus && columnStatus !== 'resolved' && (
+            <button
+              type="button"
+              onClick={() => onFocus(quest)}
+              className={classes.actionButton()}
+              aria-label={`Focar na missão ${quest.title}`}>
+              🍅
+            </button>
+          )}
           {onMoveBackward && (
             <button
               type="button"

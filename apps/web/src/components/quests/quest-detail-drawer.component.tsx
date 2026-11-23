@@ -16,6 +16,8 @@ interface QuestDetailDrawerProps {
   questId: string | null;
   /** Bumped by the parent (e.g. on a realtime event) to reload the quest and its timeline. */
   refreshKey?: number;
+  /** Starts a Pomodoro focus cycle linked to this quest. */
+  onFocus?: (quest: { id: string; title: string }) => void;
   onClose: () => void;
   /** Fired after steps change so the board (columns, HUD) can refetch. */
   onChanged?: (newlyUnlocked?: Achievement[]) => void;
@@ -23,7 +25,7 @@ interface QuestDetailDrawerProps {
 
 const formatDateTime = (iso: string) => format(new Date(iso), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR });
 
-export const QuestDetailDrawer = ({ questId, refreshKey = 0, onClose, onChanged }: QuestDetailDrawerProps) => {
+export const QuestDetailDrawer = ({ questId, refreshKey = 0, onFocus, onClose, onChanged }: QuestDetailDrawerProps) => {
   const { quest, events, isLoading, error, addStep, toggleStep, removeStep } = useQuestDetail(
     questId,
     onChanged,
@@ -65,6 +67,14 @@ export const QuestDetailDrawer = ({ questId, refreshKey = 0, onClose, onChanged 
                   <span className="qb-chip">{STATUS_COLUMN_TITLE[quest.status]}</span>
                   <span className="qb-chip">{QUEST_DIFFICULTY_LABEL[quest.difficulty]}</span>
                   <span className="qb-chip">{quest.xpReward} XP</span>
+                  {onFocus && quest.status !== 'resolved' && (
+                    <button
+                      type="button"
+                      className="qb-btn"
+                      onClick={() => onFocus({ id: quest.id, title: quest.title })}>
+                      🍅 Focar
+                    </button>
+                  )}
                   {quest.tags?.map(tag => (
                     <span key={tag} className="qb-chip">
                       #{tag}

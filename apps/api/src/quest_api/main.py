@@ -18,7 +18,7 @@ from quest_api.errors import (
     register_exception_handlers,
     request_uuid_ctx,
 )
-from quest_api.routers import auth_router, health_router, player_router, quests_router
+from quest_api.routers import auth_router, health_router, player_router, pomodoro_router, quests_router
 
 logger = logging.getLogger("quest_api")
 
@@ -116,6 +116,7 @@ def create_app() -> FastAPI:
     api_router.include_router(health_router)
     api_router.include_router(auth_router)
     api_router.include_router(player_router)
+    api_router.include_router(pomodoro_router)
     api_router.include_router(quests_router)
     application.include_router(api_router)
 

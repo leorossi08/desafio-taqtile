@@ -93,3 +93,21 @@ bun run test:api            # apenas testes Pytest em apps/api (requer Postgres 
 bun run test:web            # apenas testes unitários do frontend (Vitest)
 bun run test:e2e            # testes E2E com Playwright (apps/web)
 ```
+
+## 4. Funcionalidades e endpoints (resumo)
+
+| Área | Endpoints principais |
+| --- | --- |
+| Auth / jogador | `POST /auth/register`, `POST /auth/login`, `POST /auth/logout`, `GET/PATCH /player/me`, `GET /player/progress` (XP, nível, contagens, streaks e conquistas) |
+| Missões | `GET/POST /quests` (filtros `difficulties`, `dueFilter`, `dueFrom`/`dueTo`, `sortBy`), `GET/PATCH/DELETE /quests/{id}` |
+| Cemitério | `GET /quests/trash`, `POST /quests/{id}/restore`, `DELETE /quests/{id}/permanent` |
+| Etapas e histórico | `POST /quests/{id}/steps`, `PATCH/DELETE /quests/{id}/steps/{stepId}` (`autoCompleteQuest`), `GET /quests/{id}/events` |
+| Tempo real (SSE) | `GET /quests/events` — `event: connected`, `quest.*`, `step.changed`, `player.updated`, `pomodoro.completed` |
+| Pomodoro | `POST/GET /pomodoro/sessions`, `GET /pomodoro/stats` |
+
+Notas:
+
+- O barramento SSE é **em memória** (um processo): com vários workers, um evento só chega às abas ligadas ao mesmo worker.
+- Atalhos de teclado: `N` nova missão, `/` busca, `C` quadro/calendário, `P` Pomodoro, `T` cemitério, `?` ajuda, `Esc` limpar busca.
+- Filtros do quadro ficam na URL (`q`, `difficulty`, `tag`, `due`, `sort`).
+- Os testes E2E (`bun run test:e2e`) sobem o Vite na porta `4000`; pare o container `web` antes (`docker compose -f docker-compose.app.yml stop web`) para não reaproveitar um build antigo.

@@ -7,7 +7,7 @@ from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from quest_api.db import PlayerAchievement, Quest
+from quest_api.db import PlayerAchievement, PomodoroSession, Quest
 from quest_api.schemas.quests import AchievementResponse
 
 
@@ -71,8 +71,12 @@ async def resolved_days(db: AsyncSession, player_id: str) -> set[date]:
 
 
 async def count_focus_sessions(db: AsyncSession, player_id: str) -> int:
-    """Completed Pomodoro focus cycles. Wired to the sessions table in the Pomodoro phase."""
-    return 0
+    """Completed Pomodoro focus cycles (work mode)."""
+    return (
+        await db.execute(
+            select(func.count()).where(PomodoroSession.player_id == player_id, PomodoroSession.mode == "work")
+        )
+    ).scalar_one()
 
 
 async def _earned_codes(db: AsyncSession, player_id: str) -> set[str]:

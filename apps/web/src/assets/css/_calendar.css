@@ -1,0 +1,188 @@
+/* Monthly calendar page */
+.qb-calendar {
+  max-width: 1100px;
+  padding: 24px 0;
+}
+
+.qb-calendar__toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.qb-calendar__title {
+  margin: 0;
+  font-family: var(--font-secondary, serif);
+  font-size: 32px;
+  font-weight: 700;
+  text-transform: capitalize;
+}
+
+.qb-calendar__nav {
+  display: flex;
+  gap: 6px;
+}
+
+.qb-calendar__layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 240px;
+  gap: 16px;
+  align-items: start;
+}
+
+.qb-calendar__weekdays,
+.qb-calendar__grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+.qb-calendar__weekdays {
+  margin-bottom: 4px;
+  color: var(--tinta-3);
+  font-size: 13px;
+  font-weight: 700;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.qb-calendar__grid {
+  gap: 4px;
+}
+
+.qb-calendar__day {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 104px;
+  padding: 6px;
+  background: var(--pergaminho-coluna);
+  border: 1px solid var(--color-background-strong);
+  border-radius: 6px;
+}
+
+.qb-calendar__day--outside {
+  opacity: 0.55;
+}
+
+.qb-calendar__day--today {
+  border-color: var(--color-primary);
+  box-shadow: inset 0 0 0 1px var(--color-primary);
+}
+
+.qb-calendar__day--drag-over,
+.qb-calendar__sidebar--drag-over {
+  outline: 2px dashed var(--color-primary);
+  outline-offset: -2px;
+}
+
+.qb-calendar__day-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.qb-calendar__day-number {
+  color: var(--tinta-2);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.qb-calendar__add {
+  width: 22px;
+  height: 22px;
+  cursor: pointer;
+  color: var(--tinta-2);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 9999px;
+  line-height: 1;
+}
+
+.qb-calendar__add:hover,
+.qb-calendar__add:focus-visible {
+  border-color: var(--color-primary);
+  outline: none;
+}
+
+.qb-calendar__quests {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.qb-calendar__chip {
+  display: block;
+  width: 100%;
+  padding: 3px 8px;
+  overflow: hidden;
+  cursor: grab;
+  color: var(--color-neutral-strong);
+  background: var(--color-neutral-xxsoft);
+  border: 1px solid var(--color-neutral-soft);
+  border-left-width: 4px;
+  border-radius: 4px;
+  font-size: 12px;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.qb-calendar__chip:active {
+  cursor: grabbing;
+}
+
+.qb-calendar__chip:focus-visible {
+  outline: 2px solid var(--color-primary);
+}
+
+.qb-calendar__chip--open {
+  border-left-color: var(--color-primary);
+}
+
+.qb-calendar__chip--in_progress {
+  border-left-color: var(--color-feedback-info);
+}
+
+.qb-calendar__chip--resolved {
+  border-left-color: var(--color-feedback-success);
+  opacity: 0.7;
+  text-decoration: line-through;
+}
+
+.qb-calendar__sidebar {
+  position: sticky;
+  top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  background: var(--pergaminho-coluna);
+  border: 1px dashed var(--color-background-strong);
+  border-radius: 6px;
+}
+
+.qb-calendar__sidebar-title {
+  margin: 0;
+  font-family: var(--font-secondary, serif);
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.qb-calendar__sidebar-hint,
+.qb-calendar__empty {
+  margin: 0;
+  color: var(--tinta-3);
+  font-size: 13px;
+  font-style: italic;
+}
+
+@media (max-width: 900px) {
+  .qb-calendar__layout {
+    grid-template-columns: 1fr;
+  }
+}

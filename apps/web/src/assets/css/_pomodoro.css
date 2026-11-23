@@ -1,0 +1,138 @@
+/* Floating Pomodoro widget (bottom-right; toasts live at the top-right) */
+.qb-pomodoro,
+.qb-pomodoro-pill {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  z-index: 60;
+}
+
+.qb-pomodoro-pill {
+  padding: 8px 14px;
+  cursor: pointer;
+  color: var(--ficha-nome);
+  background: var(--ficha-fundo);
+  border: 1px solid var(--ficha-borda);
+  border-radius: 9999px;
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.3);
+  font-family: ui-monospace, monospace;
+  font-weight: 700;
+}
+
+.qb-pomodoro-pill--running {
+  border-color: var(--color-primary);
+}
+
+.qb-pomodoro-pill:focus-visible,
+.qb-pomodoro__icon-button:focus-visible,
+.qb-pomodoro__mode:focus-visible,
+.qb-pomodoro__settings-toggle:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.qb-pomodoro {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 300px;
+  max-width: calc(100vw - 48px);
+  padding: 14px;
+  color: var(--ficha-texto);
+  background: var(--ficha-fundo);
+  border: 1px solid var(--ficha-borda);
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.35);
+}
+
+.qb-pomodoro__header,
+.qb-pomodoro__header-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.qb-pomodoro__icon-button {
+  padding: 2px 8px;
+  cursor: pointer;
+  color: var(--ficha-texto);
+  background: transparent;
+  border: 0;
+  border-radius: 4px;
+  font-size: 18px;
+}
+
+.qb-pomodoro__modes {
+  display: flex;
+  gap: 4px;
+}
+
+.qb-pomodoro__mode {
+  flex: 1;
+  padding: 4px 6px;
+  cursor: pointer;
+  color: var(--ficha-apoio);
+  background: transparent;
+  border: 1px solid var(--ficha-borda);
+  border-radius: 9999px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.qb-pomodoro__mode--active {
+  color: var(--color-neutral-xxstrong);
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+}
+
+.qb-pomodoro__clock {
+  display: block;
+  text-align: center;
+  font-family: ui-monospace, monospace;
+  font-size: 48px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.qb-pomodoro__controls {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+}
+
+.qb-pomodoro__field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--ficha-apoio);
+  font-size: 13px;
+}
+
+.qb-pomodoro__cycles {
+  margin: 0;
+  color: var(--ficha-apoio);
+  font-size: 13px;
+}
+
+.qb-pomodoro__settings-toggle {
+  align-self: flex-start;
+  padding: 0;
+  cursor: pointer;
+  color: var(--color-primary-soft);
+  background: transparent;
+  border: 0;
+  font-size: 13px;
+  text-decoration: underline;
+}
+
+.qb-pomodoro__settings {
+  display: grid;
+  gap: 8px;
+}
+
+.qb-btn--primary {
+  color: var(--color-neutral-xxstrong);
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+}

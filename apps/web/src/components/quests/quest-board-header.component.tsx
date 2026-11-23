@@ -5,7 +5,7 @@ import { H1 } from '@atomic/atm.typography';
 import { Col, Row } from '@atomic/obj.grid';
 import type { DueFilter, QuestDifficulty, QuestSortBy } from '@domain/model/quest.model';
 import type * as React from 'react';
-import { RiDeleteBinLine, RiMoonLine, RiSunLine } from 'react-icons/ri';
+import { RiDeleteBinLine } from 'react-icons/ri';
 import { style } from './quest-board-header.component.style';
 import { DUE_FILTER_OPTIONS, QUEST_DIFFICULTY_LABEL, SORT_OPTIONS } from './quest-presentation';
 
@@ -20,13 +20,10 @@ interface QuestBoardHeaderProps {
   dueFilter?: DueFilter;
   onDueFilterChange?: (filter: DueFilter) => void;
   onTrashClick?: () => void;
-  onHelpClick?: () => void;
   searchInputRef?: React.Ref<HTMLInputElement>;
   availableTags?: string[];
   selectedTag?: string;
   onTagChange?: (tag: string) => void;
-  isDark?: boolean;
-  onToggleTheme?: () => void;
 }
 
 export const QuestBoardHeader = ({
@@ -40,13 +37,10 @@ export const QuestBoardHeader = ({
   dueFilter = 'all',
   onDueFilterChange,
   onTrashClick,
-  onHelpClick,
   searchInputRef,
   availableTags = [],
   selectedTag = '',
   onTagChange,
-  isDark = false,
-  onToggleTheme,
 }: QuestBoardHeaderProps) => {
   const classes = style();
 
@@ -146,32 +140,10 @@ export const QuestBoardHeader = ({
             />
           </div>
         )}
-        {onHelpClick && (
-          <button
-            type="button"
-            onClick={onHelpClick}
-            aria-label="Atalhos de teclado"
-            className={classes.themeToggleButton()}>
-            ?
-          </button>
-        )}
         {onTrashClick && (
           <button type="button" onClick={onTrashClick} className="qb-header-button">
             <RiDeleteBinLine aria-hidden="true" />
             Cemitério
-          </button>
-        )}
-        {onToggleTheme && (
-          <button
-            type="button"
-            onClick={onToggleTheme}
-            aria-label={isDark ? 'Ativar modo claro' : 'Ativar modo escuro'}
-            className={classes.themeToggleButton()}>
-            {isDark ? (
-              <RiSunLine className={classes.themeToggleIcon()} />
-            ) : (
-              <RiMoonLine className={classes.themeToggleIcon()} />
-            )}
           </button>
         )}
         <Button variant="cta" onClick={onCreateClick} className={classes.createButton()}>

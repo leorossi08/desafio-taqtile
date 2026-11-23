@@ -1,0 +1,76 @@
+/* Persistent top bar of the authenticated app */
+.qb-shell__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  max-width: 1100px;
+  padding: 12px 0 0;
+}
+
+.qb-shell__nav,
+.qb-shell__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.qb-shell__link {
+  padding: 6px 14px;
+  color: var(--tinta-2);
+  border: 1px solid transparent;
+  border-radius: 9999px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.qb-shell__link:hover {
+  border-color: var(--color-primary);
+}
+
+.qb-shell__link--active {
+  color: var(--color-neutral-xxstrong);
+  background: var(--color-primary);
+}
+
+.qb-shell__link:focus-visible,
+.qb-shell__icon-button:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.qb-shell__icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  cursor: pointer;
+  color: var(--tinta-2);
+  background: var(--color-neutral-xsoft);
+  border: 1px solid var(--color-background-strong);
+  border-radius: 9999px;
+  font-weight: 700;
+}
+
+.qb-shell__icon-button:hover {
+  border-color: var(--color-primary);
+}
+
+.qb-shell__status {
+  width: 10px;
+  height: 10px;
+  border-radius: 9999px;
+}
+
+.qb-shell__status--connected {
+  background: var(--color-feedback-success);
+}
+
+.qb-shell__status--reconnecting {
+  background: var(--color-feedback-warning);
+}
+
+.qb-shell__status--disconnected {
+  background: var(--color-neutral-soft);
+}

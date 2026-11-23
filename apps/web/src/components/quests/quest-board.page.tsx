@@ -2,10 +2,9 @@ import { Button } from '@atomic/atm.button';
 import { Body } from '@atomic/atm.typography';
 import { Col, Grid } from '@atomic/obj.grid';
 import { PlayerProfileModal } from '@components/auth/player-profile-modal.component';
-import { ShortcutsHelpModal } from '@components/common/shortcuts-help-modal.component';
 import { useOptionalAuth } from '@core/auth/auth.context';
+import { useOptionalPomodoro } from '@core/pomodoro/pomodoro.context';
 import { useRealtimeRefresh } from '@core/realtime/realtime.context';
-import { useTheme } from '@core/theme/use-theme';
 import { useToast } from '@core/toast/toast.context';
 import type { Achievement, Quest, QuestInput, QuestStatus, UpdateQuestInput } from '@domain/model/quest.model';
 import { usePlayerProgress } from '@domain/player/use-player-progress.use-case';
@@ -39,7 +38,6 @@ import { useBoardUrlFilters } from './use-board-url-filters';
 
 const QuestBoardPage = () => {
   const auth = useOptionalAuth();
-  const { isDark, toggleTheme } = useTheme();
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
   const filters = useBoardUrlFilters();
   const [debouncedSearch, setDebouncedSearch] = useState(filters.search);
@@ -47,7 +45,6 @@ const QuestBoardPage = () => {
   const [isTrashOpen, setIsTrashOpen] = useState(false);
   const [openQuestId, setOpenQuestId] = useState<string | null>(null);
   const [clonedStepTitles, setClonedStepTitles] = useState<string[]>([]);
-  const [isShortcutsOpen, setIsShortcutsOpen] = useState(false);
   const [liveAnnouncement, setLiveAnnouncement] = useState('');
 
   useEffect(() => {
@@ -66,6 +63,10 @@ const QuestBoardPage = () => {
   });
   const { progress, refetch: refetchProgress } = usePlayerProgress();
   const { showToast } = useToast();
+  const pomodoro = useOptionalPomodoro();
+  const focusQuest = pomodoro
+    ? (quest: { id: string; title: string }) => pomodoro.focusQuest({ id: quest.id, title: quest.title })
+    : undefined;
   const { restoreQuest } = useRestoreQuest();
   const { createQuest, isLoading: isCreating, error: createError } = useCreateQuest();
   const { updateQuest, isLoading: isUpdating, error: updateError } = useUpdateQuest();
@@ -309,7 +310,6 @@ const QuestBoardPage = () => {
     onNewQuest: () => setIsCreateModalOpen(true),
     onFocusSearch: () => searchInputRef.current?.focus(),
     onTrash: () => setIsTrashOpen(true),
-    onHelp: () => setIsShortcutsOpen(true),
     onEscape: () => filters.setSearch(''),
   });
 
@@ -330,12 +330,9 @@ const QuestBoardPage = () => {
           dueFilter={filters.dueFilter}
           onDueFilterChange={filters.setDueFilter}
           onTrashClick={() => setIsTrashOpen(true)}
-          onHelpClick={() => setIsShortcutsOpen(true)}
           availableTags={availableTags}
           selectedTag={filters.tag}
           onTagChange={filters.setTag}
-          isDark={isDark}
-          onToggleTheme={toggleTheme}
         />
       </Col>
 
@@ -411,6 +408,7 @@ const QuestBoardPage = () => {
                 isLoadingMore={column.isLoadingMore}
                 onLoadMore={status => void loadMore(status)}
                 onOpenQuest={quest => setOpenQuestId(quest.id)}
+                onFocusQuest={focusQuest}
               />
             ))}
           </div>
@@ -458,11 +456,10 @@ const QuestBoardPage = () => {
         errorMessage={deleteError?.message}
       />
 
-      <ShortcutsHelpModal opened={isShortcutsOpen} onClose={() => setIsShortcutsOpen(false)} />
-
       <QuestDetailDrawer
         questId={openQuestId}
         refreshKey={realtimeTick}
+        onFocus={focusQuest}
         onClose={() => setOpenQuestId(null)}
         onChanged={unlocked => {
           announceAchievements(unlocked);

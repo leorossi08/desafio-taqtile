@@ -1,5 +1,6 @@
 import { ToastViewport } from '@components/common/toast-viewport.component';
 import { ApiError } from '@core/http/http-client';
+import { useOptionalPomodoro } from '@core/pomodoro/pomodoro.context';
 import { ToastProvider } from '@core/toast/toast.context';
 import type { Achievement, Quest } from '@domain/model/quest.model';
 import { usePlayerProgress } from '@domain/player/use-player-progress.use-case';
@@ -41,6 +42,8 @@ vi.mock('@domain/quests/duplicate-quest-steps', () => ({
   loadStepTitles: vi.fn(),
   copyStepsToQuest: vi.fn(),
 }));
+
+vi.mock('@core/pomodoro/pomodoro.context', () => ({ useOptionalPomodoro: vi.fn(() => null) }));
 
 vi.mock('@domain/quests/use-restore-quest.use-case', () => ({
   useRestoreQuest: vi.fn(),
@@ -479,20 +482,6 @@ describe('QuestBoardPage', () => {
       }),
     );
   });
-  it('toggles dark mode when clicking the theme button', async () => {
-    const user = userEvent.setup();
-    renderBoard();
-
-    const themeBtn = screen.getByRole('button', { name: 'Ativar modo escuro' });
-    await user.click(themeBtn);
-
-    expect(document.documentElement.classList.contains('dark')).toBe(true);
-    expect(screen.getByRole('button', { name: 'Ativar modo claro' })).toBeInTheDocument();
-
-    await user.click(screen.getByRole('button', { name: 'Ativar modo claro' }));
-    expect(document.documentElement.classList.contains('dark')).toBe(false);
-  });
-
   it('allows moving cards across columns with keyboard movement buttons and announces to ARIA live region', async () => {
     const user = userEvent.setup();
     updateQuest.mockResolvedValue({
@@ -623,16 +612,12 @@ describe('QuestBoardPage', () => {
     expect(screen.getByLabelText('Ordenar missões')).toHaveValue('xp_desc');
   });
 
-  it('opens the create modal with N, the trash with T and the help with ?', async () => {
+  it('opens the trash with T and the create modal with N', async () => {
     const user = userEvent.setup();
     renderBoard();
 
     await user.keyboard('t');
     expect(screen.getByRole('heading', { name: 'Cemitério de Missões' })).toBeInTheDocument();
-    await user.keyboard('{Escape}');
-
-    await user.keyboard('?');
-    expect(screen.getByRole('heading', { name: 'Atalhos de teclado' })).toBeInTheDocument();
     await user.keyboard('{Escape}');
 
     await user.keyboard('n');
@@ -646,5 +631,23 @@ describe('QuestBoardPage', () => {
     await user.keyboard('/');
 
     expect(screen.getByLabelText('Buscar missões por título')).toHaveFocus();
+  });
+
+  it('starts a focus cycle linked to the quest from the card "Focar" button', async () => {
+    const user = userEvent.setup();
+    const focusQuest = vi.fn();
+    vi.mocked(useOptionalPomodoro).mockReturnValue({ focusQuest } as never);
+    renderBoard();
+
+    await user.click(screen.getByRole('button', { name: `Focar na missão ${OPEN_QUEST.title}` }));
+
+    expect(focusQuest).toHaveBeenCalledWith({ id: 'q_1', title: OPEN_QUEST.title });
+    vi.mocked(useOptionalPomodoro).mockReturnValue(null);
+  });
+
+  it('hides the "Focar" button when there is no Pomodoro provider', () => {
+    renderBoard();
+
+    expect(screen.queryByRole('button', { name: /Focar na missão/ })).not.toBeInTheDocument();
   });
 });

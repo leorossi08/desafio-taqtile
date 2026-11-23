@@ -156,3 +156,24 @@ class PlayerAchievement(Base):
     )
     code: Mapped[str] = mapped_column(String(50), nullable=False)
     unlocked_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
+
+
+class PomodoroSession(Base):
+    __tablename__ = "pomodoro_sessions"
+    __table_args__ = (Index("idx_pomodoro_player_completed", "player_id", text("completed_at DESC")),)
+
+    external_id: Mapped[str] = mapped_column(Text, nullable=False, unique=True)
+    id: Mapped[int] = mapped_column(Integer, Identity(always=True), primary_key=True)
+    player_id: Mapped[str] = mapped_column(
+        Text,
+        ForeignKey("players.external_id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    quest_id: Mapped[str | None] = mapped_column(
+        Text,
+        ForeignKey("quest.external_id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    mode: Mapped[str] = mapped_column(String(20), nullable=False)
+    duration_seconds: Mapped[int] = mapped_column(Integer, nullable=False)
+    completed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)

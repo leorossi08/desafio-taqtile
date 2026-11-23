@@ -1,8 +1,8 @@
 /* Toast notifications (with optional action button, e.g. "Desfazer") */
 .qb-toast-viewport {
   position: fixed;
+  top: 24px;
   right: 24px;
-  bottom: 24px;
   z-index: 70;
   display: flex;
   flex-direction: column;

@@ -20,5 +20,8 @@
 @import "./_markdown.css" layer(components);
 @import "./_quest-detail.css" layer(components);
 @import "./_achievements.css" layer(components);
+@import "./_pomodoro.css" layer(components);
+@import "./_app-shell.css" layer(components);
+@import "./_calendar.css" layer(components);
 
 @custom-variant dark (&:where(.dark, .dark *));
