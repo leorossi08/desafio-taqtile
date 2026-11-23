@@ -1,6 +1,8 @@
+import { useI18n } from '@core/i18n/i18n.context';
 import { useToast } from '@core/toast/toast.context';
 
 export const ToastViewport = () => {
+  const { t } = useI18n();
   const { toasts, dismissToast } = useToast();
 
   return (
@@ -22,7 +24,7 @@ export const ToastViewport = () => {
           <button
             type="button"
             className="qb-toast__close"
-            aria-label="Dispensar notificação"
+            aria-label={t.common.dismissNotification}
             onClick={() => dismissToast(toast.id)}>
             ×
           </button>

@@ -1,13 +1,16 @@
 import { Button } from '@atomic/atm.button';
 import { PasswordInput, TextInput } from '@atomic/atm.text-input';
 import { Body, H1, InputLabel } from '@atomic/atm.typography';
+import { LanguageSwitcher } from '@components/common/language-switcher.component';
 import { useAuth } from '@core/auth/auth.context';
 import { ApiError } from '@core/http/http-client';
+import { useI18n } from '@core/i18n/i18n.context';
 import { type FormEvent, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router';
 import { style } from './auth-page.component.style';
 
 export function LoginPage() {
+  const { t } = useI18n();
   const { player, isLoading: authLoading, login } = useAuth();
   const navigate = useNavigate();
   const [email, setEmail] = useState('');
@@ -22,8 +25,8 @@ export function LoginPage() {
     return <Navigate to="/" replace />;
   }
 
-  const emailError = submitAttempted && !email.trim() ? 'Informe seu e-mail.' : undefined;
-  const passwordError = submitAttempted && !password ? 'Informe sua senha.' : undefined;
+  const emailError = submitAttempted && !email.trim() ? t.auth.emailRequired : undefined;
+  const passwordError = submitAttempted && !password ? t.auth.passwordRequired : undefined;
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
@@ -44,7 +47,7 @@ export function LoginPage() {
       await login({ email: email.trim(), password });
       navigate('/', { replace: true });
     } catch (error) {
-      setApiError(error instanceof ApiError ? error.message : 'Não foi possível entrar.');
+      setApiError(error instanceof ApiError ? error.message : t.auth.login.failed);
     } finally {
       setSubmitting(false);
     }
@@ -55,15 +58,18 @@ export function LoginPage() {
   return (
     <div className={classes.page()}>
       <section className={classes.card()} aria-labelledby="login-heading">
-        <span className={classes.eyebrow()}>QUADRO DA GUILDA</span>
+        <div className="qb-auth-lang">
+          <LanguageSwitcher />
+        </div>
+        <span className={classes.eyebrow()}>{t.auth.eyebrow}</span>
         <H1 id="login-heading" className={classes.title()}>
-          Entrar na Taverna
+          {t.auth.login.title}
         </H1>
-        <Body className={classes.subtitle()}>Acesse seu quadro de missões e continue sua jornada.</Body>
+        <Body className={classes.subtitle()}>{t.auth.login.subtitle}</Body>
 
         <form onSubmit={handleSubmit} noValidate className={classes.form()}>
           <div className={classes.fieldGroup()}>
-            <InputLabel htmlFor="login-email">E-mail</InputLabel>
+            <InputLabel htmlFor="login-email">{t.auth.email}</InputLabel>
             <TextInput
               ref={emailRef}
               id="login-email"
@@ -73,7 +79,7 @@ export function LoginPage() {
               onChange={eventOrValue =>
                 setEmail(typeof eventOrValue === 'string' ? eventOrValue : eventOrValue.target.value)
               }
-              placeholder="heroi@guilda.com"
+              placeholder={t.auth.emailPlaceholder}
               required
               invalid={!!emailError}
               aria-invalid={!!emailError}
@@ -87,7 +93,7 @@ export function LoginPage() {
           </div>
 
           <div className={classes.fieldGroup()}>
-            <InputLabel htmlFor="login-password">Senha</InputLabel>
+            <InputLabel htmlFor="login-password">{t.auth.password}</InputLabel>
             <PasswordInput
               ref={passwordRef}
               id="login-password"
@@ -95,7 +101,7 @@ export function LoginPage() {
               onChange={eventOrValue =>
                 setPassword(typeof eventOrValue === 'string' ? eventOrValue : eventOrValue.target.value)
               }
-              placeholder="Sua senha"
+              placeholder={t.auth.login.passwordPlaceholder}
               required
               invalid={!!passwordError}
               aria-invalid={!!passwordError}
@@ -115,14 +121,14 @@ export function LoginPage() {
           )}
 
           <Button type="submit" variant="cta" expanded loading={submitting}>
-            Entrar
+            {t.auth.login.submit}
           </Button>
         </form>
 
         <p className={classes.footer()}>
-          Ainda não tem ficha na guilda?{' '}
+          {t.auth.login.noAccount}{' '}
           <Link to="/register" className={classes.link()}>
-            Criar conta
+            {t.auth.login.createAccount}
           </Link>
         </p>
       </section>

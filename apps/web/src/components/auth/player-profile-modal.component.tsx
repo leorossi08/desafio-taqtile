@@ -3,6 +3,7 @@ import { TextInput } from '@atomic/atm.text-input';
 import { InputLabel } from '@atomic/atm.typography';
 import { Modal } from '@atomic/obj.modal';
 import { ApiError } from '@core/http/http-client';
+import { useI18n } from '@core/i18n/i18n.context';
 import type { AvatarIcon, Player, UpdatePlayerInput } from '@domain/model/player.model';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { AVATAR_ICON_OPTIONS } from './avatar-icons';
@@ -16,6 +17,7 @@ interface PlayerProfileModalProps {
 }
 
 export function PlayerProfileModal({ player, opened, onClose, onSave }: PlayerProfileModalProps) {
+  const { t } = useI18n();
   const [displayName, setDisplayName] = useState(player.displayName);
   const [avatarIcon, setAvatarIcon] = useState<AvatarIcon>(player.avatarIcon);
   const [submitAttempted, setSubmitAttempted] = useState(false);
@@ -32,7 +34,7 @@ export function PlayerProfileModal({ player, opened, onClose, onSave }: PlayerPr
     }
   }, [opened, player]);
 
-  const nameError = submitAttempted && !displayName.trim() ? 'Informe o nome do herói.' : undefined;
+  const nameError = submitAttempted && !displayName.trim() ? t.auth.register.heroNameRequired : undefined;
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
@@ -49,7 +51,7 @@ export function PlayerProfileModal({ player, opened, onClose, onSave }: PlayerPr
       await onSave({ displayName: displayName.trim(), avatarIcon });
       onClose();
     } catch (error) {
-      setApiError(error instanceof ApiError ? error.message : 'Falha ao atualizar o perfil.');
+      setApiError(error instanceof ApiError ? error.message : t.auth.profile.failed);
     } finally {
       setIsSaving(false);
     }
@@ -58,10 +60,10 @@ export function PlayerProfileModal({ player, opened, onClose, onSave }: PlayerPr
   const classes = style();
 
   return (
-    <Modal opened={opened} onClose={onClose} title="Perfil do Herói" small>
+    <Modal opened={opened} onClose={onClose} title={t.auth.profile.title} small>
       <form onSubmit={handleSubmit} noValidate className={classes.form()}>
         <div>
-          <InputLabel htmlFor="profile-display-name">Nome do herói</InputLabel>
+          <InputLabel htmlFor="profile-display-name">{t.auth.register.heroName}</InputLabel>
           <TextInput
             ref={nameRef}
             id="profile-display-name"
@@ -83,9 +85,9 @@ export function PlayerProfileModal({ player, opened, onClose, onSave }: PlayerPr
         </div>
 
         <div>
-          <InputLabel>Brasão do herói</InputLabel>
-          <fieldset className={classes.avatarGrid()} aria-label="Brasão do herói">
-            {AVATAR_ICON_OPTIONS.map(({ value, label, Icon }) => {
+          <InputLabel>{t.auth.register.crest}</InputLabel>
+          <fieldset className={classes.avatarGrid()} aria-label={t.auth.register.crest}>
+            {AVATAR_ICON_OPTIONS.map(({ value, Icon }) => {
               const isSelected = avatarIcon === value;
               return (
                 <button
@@ -95,7 +97,7 @@ export function PlayerProfileModal({ player, opened, onClose, onSave }: PlayerPr
                   aria-pressed={isSelected}
                   className={classes.avatarOption({ selected: isSelected })}>
                   <Icon className={classes.avatarIcon()} aria-hidden="true" />
-                  <span>{label}</span>
+                  <span>{t.auth.avatars[value]}</span>
                 </button>
               );
             })}
@@ -110,10 +112,10 @@ export function PlayerProfileModal({ player, opened, onClose, onSave }: PlayerPr
 
         <div className={classes.actions()}>
           <Button type="button" variant="secondary" onClick={onClose} disabled={isSaving}>
-            Cancelar
+            {t.common.cancel}
           </Button>
           <Button type="submit" variant="cta" loading={isSaving}>
-            Salvar perfil
+            {t.auth.profile.save}
           </Button>
         </div>
       </form>

@@ -1,3 +1,4 @@
+import { useI18n } from '@core/i18n/i18n.context';
 import { useToast } from '@core/toast/toast.context';
 import { createPomodoroSession } from '@data/pomodoro/pomodoro.datasource';
 import type { PomodoroMode } from '@domain/model/pomodoro.model';
@@ -72,6 +73,7 @@ function readDurations(): PomodoroDurations {
 
 export function PomodoroProvider({ children }: { children: ReactNode }) {
   const { showToast } = useToast();
+  const { t } = useI18n();
   const [durations, setDurationsState] = useState<PomodoroDurations>(readDurations);
   const [mode, setMode] = useState<PomodoroMode>('work');
   const [status, setStatus] = useState<PomodoroStatus>('idle');
@@ -122,18 +124,18 @@ export function PomodoroProvider({ children }: { children: ReactNode }) {
         questId: quest?.id,
       });
       showToast({
-        message:
-          finished === 'work'
-            ? 'Ciclo de foco concluído! 🍅 Hora de uma pausa.'
-            : 'Pausa concluída. Pronto para o próximo foco?',
+        message: finished === 'work' ? t.pomodoro.focusDone : t.pomodoro.breakDone,
       });
       for (const achievement of session.newlyUnlockedAchievements ?? []) {
-        showToast({ message: `🏆 Conquista desbloqueada: ${achievement.title}!`, durationMs: 8000 });
+        showToast({
+          message: t.board.achievementUnlocked(t.achievements.catalog[achievement.code]?.title ?? achievement.title),
+          durationMs: 8000,
+        });
       }
     } catch {
-      showToast({ message: 'O ciclo terminou, mas não foi possível salvá-lo no servidor.' });
+      showToast({ message: t.pomodoro.saveFailed });
     }
-  }, [goToMode, showToast]);
+  }, [goToMode, showToast, t]);
 
   // Wall-clock based countdown: stays accurate even when the browser throttles timers in background tabs.
   useEffect(() => {
@@ -157,11 +159,11 @@ export function PomodoroProvider({ children }: { children: ReactNode }) {
       return;
     }
     const original = document.title;
-    document.title = `${formatClock(remainingSeconds)} · ${POMODORO_MODE_LABEL[mode]} — Quest Board`;
+    document.title = `${formatClock(remainingSeconds)} · ${t.pomodoro.modes[mode]} — ${t.pomodoro.titleTag}`;
     return () => {
       document.title = original;
     };
-  }, [status, remainingSeconds, mode]);
+  }, [status, remainingSeconds, mode, t]);
 
   const start = useCallback(() => {
     if (remainingSeconds <= 0) {

@@ -1,14 +1,12 @@
 import { SafeMarkdown } from '@components/common/safe-markdown.component';
+import { useI18n } from '@core/i18n/i18n.context';
 import type { Achievement } from '@domain/model/quest.model';
 import { useQuestDetail } from '@domain/quests/use-quest-detail.use-case';
 import * as Dialog from '@radix-ui/react-dialog';
 import { format } from 'date-fns';
-import { ptBR } from 'date-fns/locale/pt-BR';
 import { type FormEvent, useEffect, useState } from 'react';
 import { QuestDateInput } from './quest-date-input.component';
 import {
-  QUEST_DIFFICULTY_LABEL,
-  STATUS_COLUMN_TITLE,
   describeQuestEvent,
   brDateToIsoEndOfDay,
   formatQuestDueDate,
@@ -29,9 +27,9 @@ interface QuestDetailDrawerProps {
   onChanged?: (newlyUnlocked?: Achievement[]) => void;
 }
 
-const formatDateTime = (iso: string) => format(new Date(iso), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR });
-
 export const QuestDetailDrawer = ({ questId, refreshKey = 0, onFocus, onClose, onChanged }: QuestDetailDrawerProps) => {
+  const { t, locale, dateFnsLocale } = useI18n();
+  const formatDateTime = (iso: string) => format(new Date(iso), t.detail.dateTimeFormat, { locale: dateFnsLocale });
   const { quest, events, isLoading, error, addStep, toggleStep, removeStep, updateDueDate } = useQuestDetail(
     questId,
     onChanged,
@@ -59,11 +57,11 @@ export const QuestDetailDrawer = ({ questId, refreshKey = 0, onFocus, onClose, o
       return;
     }
     if (!date || brDateToIsoEndOfDay(date) === null) {
-      setDueError('Informe uma data válida no formato dd/mm/aaaa.');
+      setDueError(t.quest.dueDateInvalid);
       return;
     }
     if (time && !isValidTime(time)) {
-      setDueError('Informe um horário válido no formato hh:mm.');
+      setDueError(t.quest.dueTimeInvalid);
       return;
     }
     setDueError(null);
@@ -105,18 +103,18 @@ export const QuestDetailDrawer = ({ questId, refreshKey = 0, onFocus, onClose, o
         <Dialog.Content className="qb-drawer" aria-describedby={undefined}>
           <div className="qb-drawer__header">
             <div>
-              <Dialog.Title className="qb-drawer__title">{quest?.title ?? 'Detalhes da missão'}</Dialog.Title>
+              <Dialog.Title className="qb-drawer__title">{quest?.title ?? t.detail.title}</Dialog.Title>
               {quest && (
                 <div className="qb-detail__chips">
-                  <span className="qb-chip">{STATUS_COLUMN_TITLE[quest.status]}</span>
-                  <span className="qb-chip">{QUEST_DIFFICULTY_LABEL[quest.difficulty]}</span>
+                  <span className="qb-chip">{t.board.columns[quest.status].title}</span>
+                  <span className="qb-chip">{t.board.difficulty[quest.difficulty]}</span>
                   <span className="qb-chip">{quest.xpReward} XP</span>
                   {onFocus && quest.status !== 'resolved' && (
                     <button
                       type="button"
                       className="qb-btn"
                       onClick={() => onFocus({ id: quest.id, title: quest.title })}>
-                      🍅 Focar
+                      {t.detail.focus}
                     </button>
                   )}
                   {quest.tags?.map(tag => (
@@ -127,7 +125,7 @@ export const QuestDetailDrawer = ({ questId, refreshKey = 0, onFocus, onClose, o
                 </div>
               )}
             </div>
-            <Dialog.Close className="qb-drawer__close" aria-label="Fechar detalhes">
+            <Dialog.Close className="qb-drawer__close" aria-label={t.detail.close}>
               ×
             </Dialog.Close>
           </div>
@@ -138,23 +136,23 @@ export const QuestDetailDrawer = ({ questId, refreshKey = 0, onFocus, onClose, o
                 {error.message}
               </p>
             )}
-            {isLoading && !quest && <p className="qb-drawer__empty">Desenrolando o pergaminho…</p>}
+            {isLoading && !quest && <p className="qb-drawer__empty">{t.detail.loading}</p>}
 
             {quest && (
               <>
                 <section>
-                  <h3 className="qb-detail__section-title">Descrição</h3>
+                  <h3 className="qb-detail__section-title">{t.detail.description}</h3>
                   <SafeMarkdown source={quest.description} />
                   <dl className="qb-detail__dates">
-                    <div>Criada em {formatDateTime(quest.createdAt)}</div>
-                    {quest.dueDate && <div>{formatQuestDueDate(quest.dueDate)}</div>}
+                    <div>{t.detail.createdAt(formatDateTime(quest.createdAt))}</div>
+                    {quest.dueDate && <div>{formatQuestDueDate(quest.dueDate, locale)}</div>}
                   </dl>
                   <form className="qb-detail__due" onSubmit={e => void handleSaveDue(e)} noValidate>
                     <div className="qb-detail__due-fields">
                       <div className="qb-detail__due-field">
                         <QuestDateInput
                           id="detail-due-date"
-                          ariaLabel="Prazo da missão"
+                          ariaLabel={t.detail.dueDateAria}
                           value={dueDateText}
                           onChange={setDueDateText}
                           invalid={Boolean(dueError)}
@@ -163,7 +161,7 @@ export const QuestDetailDrawer = ({ questId, refreshKey = 0, onFocus, onClose, o
                       <div className="qb-detail__due-field qb-detail__due-field--time">
                         <QuestTimeInput
                           id="detail-due-time"
-                          ariaLabel="Horário do prazo da missão"
+                          ariaLabel={t.detail.dueTimeAria}
                           value={dueTimeText}
                           onChange={setDueTimeText}
                           invalid={Boolean(dueError)}
@@ -177,11 +175,11 @@ export const QuestDetailDrawer = ({ questId, refreshKey = 0, onFocus, onClose, o
                     )}
                     <div className="qb-detail__due-actions">
                       <button type="submit" className="qb-btn">
-                        Salvar prazo
+                        {t.detail.saveDue}
                       </button>
                       {quest.dueDate && (
                         <button type="button" className="qb-btn qb-btn--danger" onClick={() => void handleClearDue()}>
-                          Limpar prazo
+                          {t.detail.clearDue}
                         </button>
                       )}
                     </div>
@@ -190,14 +188,17 @@ export const QuestDetailDrawer = ({ questId, refreshKey = 0, onFocus, onClose, o
 
                 <section aria-labelledby="qb-steps-title">
                   <h3 id="qb-steps-title" className="qb-detail__section-title">
-                    Etapas da Missão
+                    {t.detail.steps}
                   </h3>
                   {total > 0 && (
                     <div className="qb-mini-progress">
-                      <span>
-                        {done}/{total} etapas
-                      </span>
-                      <progress className="qb-progress" value={done} max={total} aria-label="Progresso das etapas" />
+                      <span>{t.detail.stepsCount(done, total)}</span>
+                      <progress
+                        className="qb-progress"
+                        value={done}
+                        max={total}
+                        aria-label={t.detail.stepsProgressAria}
+                      />
                     </div>
                   )}
                   <ul className="qb-steps">
@@ -214,7 +215,7 @@ export const QuestDetailDrawer = ({ questId, refreshKey = 0, onFocus, onClose, o
                         <button
                           type="button"
                           className="qb-steps__remove"
-                          aria-label={`Remover etapa ${step.title}`}
+                          aria-label={t.detail.removeStep(step.title)}
                           onClick={() => void removeStep(step.id)}>
                           ×
                         </button>
@@ -226,28 +227,28 @@ export const QuestDetailDrawer = ({ questId, refreshKey = 0, onFocus, onClose, o
                       className="qb-input"
                       value={newStep}
                       maxLength={200}
-                      placeholder="Nova etapa…"
-                      aria-label="Título da nova etapa"
+                      placeholder={t.detail.newStepPlaceholder}
+                      aria-label={t.detail.newStepAria}
                       onChange={e => setNewStep(e.target.value)}
                     />
                     <button type="submit" className="qb-btn">
-                      Adicionar etapa
+                      {t.detail.addStep}
                     </button>
                   </form>
                   <label className="qb-steps__auto">
                     <input type="checkbox" checked={autoComplete} onChange={e => setAutoComplete(e.target.checked)} />
-                    Concluir a missão ao marcar a última etapa
+                    {t.detail.autoComplete}
                   </label>
                 </section>
 
                 <section aria-labelledby="qb-history-title">
                   <h3 id="qb-history-title" className="qb-detail__section-title">
-                    Histórico da Missão
+                    {t.detail.history}
                   </h3>
                   <ol className="qb-timeline">
                     {events.map(event => (
                       <li key={event.id} className="qb-timeline__item">
-                        {describeQuestEvent(event)}
+                        {describeQuestEvent(event, locale)}
                         <time className="qb-timeline__time" dateTime={event.createdAt}>
                           {formatDateTime(event.createdAt)}
                         </time>

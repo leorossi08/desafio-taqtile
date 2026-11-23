@@ -1,6 +1,10 @@
+import { TRANSLATIONS, type Locale } from '@core/i18n/translations';
 import type { DueFilter, QuestDifficulty, QuestSortBy, QuestStatus } from '@domain/model/quest.model';
 import { formatDistanceToNow } from 'date-fns';
+import { enUS } from 'date-fns/locale/en-US';
 import { ptBR } from 'date-fns/locale/pt-BR';
+
+const DATE_FNS_LOCALE = { 'pt-BR': ptBR, 'en-US': enUS } as const;
 
 export const QUEST_STATUS_COLUMNS: Array<{ status: QuestStatus; title: string; subtitle: string }> = [
   { status: 'open', title: 'Pergaminhos Novos', subtitle: 'À espera de um campeão' },
@@ -35,8 +39,13 @@ export const ADVANCE_LABEL: Partial<Record<QuestStatus, string>> = {
   in_progress: 'Selar a vitória',
 };
 
-export function formatQuestAge(createdAt: string): string {
-  return `Aberta há ${formatDistanceToNow(new Date(createdAt), { locale: ptBR })}`;
+export function formatQuestAge(createdAt: string, locale: Locale = 'pt-BR'): string {
+  return TRANSLATIONS[locale].board.age(formatDistanceToNow(new Date(createdAt), { locale: DATE_FNS_LOCALE[locale] }));
+}
+
+/** Distance like "3 days" in the given locale (used by the graveyard). */
+export function formatDistance(date: string, locale: Locale = 'pt-BR'): string {
+  return formatDistanceToNow(new Date(date), { locale: DATE_FNS_LOCALE[locale] });
 }
 
 export function isQuestOverdue(quest: { dueDate?: string | null; status: QuestStatus }): boolean {
@@ -139,20 +148,8 @@ export const SORT_OPTIONS: Array<{ value: QuestSortBy; label: string }> = [
   { value: 'due_desc', label: 'Prazo mais distante' },
 ];
 
-export function getLevelTitle(level: number): string {
-  if (level >= 5) {
-    return 'Lenda';
-  }
-  if (level === 4) {
-    return 'Mestre';
-  }
-  if (level === 3) {
-    return 'Guerreiro';
-  }
-  if (level === 2) {
-    return 'Aventureiro';
-  }
-  return 'Recruta';
+export function getLevelTitle(level: number, locale: Locale = 'pt-BR'): string {
+  return TRANSLATIONS[locale].hud.levelTitle(level);
 }
 
 export function formatDateInputMask(raw: string): string {
@@ -213,51 +210,42 @@ export function nativeDateValueToBrDate(nativeValue: string): string {
   return isoToBrDate(nativeValue);
 }
 
-const STATUS_LABEL: Record<string, string> = {
-  open: 'Pergaminhos Novos',
-  in_progress: 'Em Jornada',
-  resolved: 'Lendas Concluídas',
-};
-
-const UPDATED_FIELD_LABEL: Record<string, string> = {
-  title: 'título',
-  description: 'descrição',
-  difficulty: 'dificuldade',
-  dueDate: 'prazo',
-  tags: 'tags',
-};
-
-/** Human readable (pt-BR) description of a quest timeline event. */
-export function describeQuestEvent(event: { type: string; payload: Record<string, unknown> }): string {
+/** Human readable description of a quest timeline event, in the given locale. */
+export function describeQuestEvent(
+  event: { type: string; payload: Record<string, unknown> },
+  locale: Locale = 'pt-BR',
+): string {
+  const t = TRANSLATIONS[locale];
   const stepTitle = typeof event.payload.title === 'string' ? `"${event.payload.title}"` : '';
+  const columnTitle = (status: unknown) =>
+    t.board.columns[status as keyof typeof t.board.columns]?.title ?? String(status);
   switch (event.type) {
     case 'created':
-      return 'Missão afixada no quadro.';
+      return t.events.created;
     case 'updated': {
       const fields = Array.isArray(event.payload.fields) ? (event.payload.fields as string[]) : [];
-      const labels = fields.map(field => UPDATED_FIELD_LABEL[field] ?? field);
-      return labels.length > 0 ? `Missão editada (${labels.join(', ')}).` : 'Missão editada.';
+      return t.events.updated(fields.map(field => t.events.fields[field] ?? field));
     }
-    case 'status_changed': {
-      const from = STATUS_LABEL[String(event.payload.from)] ?? String(event.payload.from);
-      const to = STATUS_LABEL[String(event.payload.to)] ?? String(event.payload.to);
-      const auto = event.payload.auto ? ' (todas as etapas concluídas)' : '';
-      return `Movida de ${from} para ${to}${auto}.`;
-    }
+    case 'status_changed':
+      return t.events.statusChanged(
+        columnTitle(event.payload.from),
+        columnTitle(event.payload.to),
+        Boolean(event.payload.auto),
+      );
     case 'deleted':
-      return 'Enviada ao cemitério.';
+      return t.events.deleted;
     case 'restored':
-      return 'Ressuscitada do cemitério.';
+      return t.events.restored;
     case 'step_added':
-      return `Etapa ${stepTitle} adicionada.`;
+      return t.events.stepAdded(stepTitle);
     case 'step_completed':
-      return `Etapa ${stepTitle} concluída.`;
+      return t.events.stepCompleted(stepTitle);
     case 'step_reopened':
-      return `Etapa ${stepTitle} reaberta.`;
+      return t.events.stepReopened(stepTitle);
     case 'step_removed':
-      return `Etapa ${stepTitle} removida.`;
+      return t.events.stepRemoved(stepTitle);
     case 'pomodoro_completed':
-      return 'Ciclo de foco concluído.';
+      return t.events.pomodoroCompleted;
     default:
       return event.type;
   }

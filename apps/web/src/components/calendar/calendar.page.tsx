@@ -2,6 +2,7 @@ import { CreateQuestModal } from '@components/quests/create-quest-modal.componen
 import { QuestDetailDrawer } from '@components/quests/quest-detail-drawer.component';
 import { isoToBrTime } from '@components/quests/quest-presentation';
 import { useBoardShortcuts } from '@components/quests/use-board-shortcuts';
+import { useI18n } from '@core/i18n/i18n.context';
 import { useOptionalPomodoro } from '@core/pomodoro/pomodoro.context';
 import { useRealtimeRefresh } from '@core/realtime/realtime.context';
 import { useToast } from '@core/toast/toast.context';
@@ -20,12 +21,10 @@ import {
   startOfWeek,
   subMonths,
 } from 'date-fns';
-import { ptBR } from 'date-fns/locale/pt-BR';
 import { useCallback, useMemo, useState } from 'react';
 import { CalendarDayCell } from './calendar-day-cell.component';
 import { CalendarUnscheduledSidebar } from './calendar-unscheduled-sidebar.component';
 
-const WEEKDAYS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
 const WEEK_OPTIONS = { weekStartsOn: 0 } as const;
 
 const dayKey = (day: Date) => format(day, 'yyyy-MM-dd');
@@ -34,6 +33,7 @@ const dueDateForDay = (day: Date, time = '') =>
   time ? `${dayKey(day)}T${time}:00.000Z` : `${dayKey(day)}T23:59:59.000Z`;
 
 const CalendarPage = () => {
+  const { t, dateFnsLocale } = useI18n();
   const [cursor, setCursor] = useState(() => startOfMonth(new Date()));
   const [openQuestId, setOpenQuestId] = useState<string | null>(null);
   const [createDay, setCreateDay] = useState<Date | null>(null);
@@ -80,14 +80,14 @@ const CalendarPage = () => {
     async (questId: string, dueDate: string | null, description: string) => {
       const ok = await moveDueDate(questId, dueDate);
       if (ok) {
-        setAnnouncement(`Prazo atualizado: ${description}.`);
+        setAnnouncement(t.calendar.dueUpdated(description));
       } else {
-        const message = 'Não foi possível alterar o prazo. A alteração foi revertida.';
+        const message = t.calendar.moveFailed;
         setAnnouncement(message);
         showToast({ message });
       }
     },
-    [moveDueDate, showToast],
+    [moveDueDate, showToast, t],
   );
 
   const handleCreate = async (input: QuestInput) => {
@@ -106,7 +106,7 @@ const CalendarPage = () => {
     onNewQuest: () => setIsCreateOpen(true),
   });
 
-  const title = format(cursor, 'MMMM yyyy', { locale: ptBR });
+  const title = format(cursor, t.calendar.monthFormat, { locale: dateFnsLocale });
 
   return (
     <div className="qb-calendar">
@@ -116,17 +116,17 @@ const CalendarPage = () => {
           <button
             type="button"
             className="qb-btn"
-            aria-label="Mês anterior"
+            aria-label={t.calendar.previousMonth}
             onClick={() => setCursor(subMonths(cursor, 1))}>
             ‹
           </button>
           <button type="button" className="qb-btn" onClick={() => setCursor(startOfMonth(new Date()))}>
-            Hoje
+            {t.calendar.today}
           </button>
           <button
             type="button"
             className="qb-btn"
-            aria-label="Próximo mês"
+            aria-label={t.calendar.nextMonth}
             onClick={() => setCursor(addMonths(cursor, 1))}>
             ›
           </button>
@@ -142,7 +142,7 @@ const CalendarPage = () => {
       <div className="qb-calendar__layout">
         <div>
           <div className="qb-calendar__weekdays" aria-hidden="true">
-            {WEEKDAYS.map(weekday => (
+            {t.calendar.weekdays.map(weekday => (
               <span key={weekday}>{weekday}</span>
             ))}
           </div>
@@ -157,7 +157,11 @@ const CalendarPage = () => {
                 onDropQuest={(questId, target) => {
                   // Keep the time of day of quests that already had one; others (or "Sem prazo") end at 23:59:59.
                   const time = isoToBrTime(scheduled.find(quest => quest.id === questId)?.dueDate);
-                  void handleMove(questId, dueDateForDay(target, time), `movida para ${format(target, 'dd/MM/yyyy')}`);
+                  void handleMove(
+                    questId,
+                    dueDateForDay(target, time),
+                    t.calendar.movedTo(format(target, 'dd/MM/yyyy')),
+                  );
                 }}
                 onOpenQuest={quest => setOpenQuestId(quest.id)}
                 onAddQuest={target => {
@@ -171,7 +175,7 @@ const CalendarPage = () => {
 
         <CalendarUnscheduledSidebar
           quests={unscheduled}
-          onDropQuest={questId => void handleMove(questId, null, 'missão sem prazo')}
+          onDropQuest={questId => void handleMove(questId, null, t.calendar.noDueDate)}
           onOpenQuest={quest => setOpenQuestId(quest.id)}
         />
       </div>

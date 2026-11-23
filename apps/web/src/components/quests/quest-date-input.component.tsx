@@ -1,3 +1,4 @@
+import { useI18n } from '@core/i18n/i18n.context';
 import { forwardRef, useRef } from 'react';
 import { RiCalendarLine } from 'react-icons/ri';
 import { style } from './quest-date-input.component.style';
@@ -14,6 +15,7 @@ interface QuestDateInputProps {
 
 export const QuestDateInput = forwardRef<HTMLInputElement, QuestDateInputProps>(
   ({ id, ariaLabel, value, onChange, invalid, ariaDescribedBy }, ref) => {
+    const { t } = useI18n();
     const nativePickerRef = useRef<HTMLInputElement>(null);
 
     const handleOpenPicker = () => {
@@ -40,7 +42,7 @@ export const QuestDateInput = forwardRef<HTMLInputElement, QuestDateInputProps>(
           aria-label={ariaLabel}
           value={value}
           onChange={event => onChange(formatDateInputMask(event.target.value))}
-          placeholder="dd/mm/aaaa"
+          placeholder={t.quest.datePlaceholder}
           maxLength={10}
           aria-invalid={invalid}
           aria-describedby={ariaDescribedBy}
@@ -58,8 +60,8 @@ export const QuestDateInput = forwardRef<HTMLInputElement, QuestDateInputProps>(
         <button
           type="button"
           onClick={handleOpenPicker}
-          aria-label="Abrir calendário"
-          title="Abrir calendário"
+          aria-label={t.quest.openCalendar}
+          title={t.quest.openCalendar}
           className={classes.calendarButton()}>
           <RiCalendarLine size={18} aria-hidden="true" />
         </button>

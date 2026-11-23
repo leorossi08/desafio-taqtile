@@ -1,7 +1,7 @@
 import { hasExplicitDueTime, isoToBrTime } from '@components/quests/quest-presentation';
+import { useI18n } from '@core/i18n/i18n.context';
 import type { Quest } from '@domain/model/quest.model';
 import { format } from 'date-fns';
-import { ptBR } from 'date-fns/locale/pt-BR';
 import { type DragEvent, useState } from 'react';
 
 interface CalendarDayCellProps {
@@ -23,8 +23,9 @@ export const CalendarDayCell = ({
   onOpenQuest,
   onAddQuest,
 }: CalendarDayCellProps) => {
+  const { t, dateFnsLocale } = useI18n();
   const [isDragOver, setIsDragOver] = useState(false);
-  const label = format(day, "d 'de' MMMM 'de' yyyy", { locale: ptBR });
+  const label = format(day, t.calendar.dayLabelFormat, { locale: dateFnsLocale });
 
   const handleDrop = (event: DragEvent<HTMLElement>) => {
     event.preventDefault();
@@ -66,7 +67,7 @@ export const CalendarDayCell = ({
         <button
           type="button"
           className="qb-calendar__add"
-          aria-label={`Adicionar missão em ${format(day, 'dd/MM/yyyy')}`}
+          aria-label={t.calendar.addQuestOn(format(day, 'dd/MM/yyyy'))}
           onClick={() => onAddQuest(day)}>
           +
         </button>

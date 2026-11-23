@@ -1,4 +1,5 @@
-import { type PomodoroDurations, POMODORO_MODE_LABEL, formatClock, usePomodoro } from '@core/pomodoro/pomodoro.context';
+import { useI18n } from '@core/i18n/i18n.context';
+import { type PomodoroDurations, formatClock, usePomodoro } from '@core/pomodoro/pomodoro.context';
 import type { PomodoroMode } from '@domain/model/pomodoro.model';
 import { usePomodoroQuestOptions } from '@domain/quests/use-pomodoro-quest-options.use-case';
 import { useState } from 'react';
@@ -38,6 +39,7 @@ const DurationField = ({ label, minutes, onCommit }: DurationFieldProps) => {
 const MODES: PomodoroMode[] = ['work', 'short_break', 'long_break'];
 
 export const PomodoroWidget = () => {
+  const { t } = useI18n();
   const pomodoro = usePomodoro();
   const [showSettings, setShowSettings] = useState(false);
   const options = usePomodoroQuestOptions(pomodoro.isExpanded);
@@ -49,7 +51,7 @@ export const PomodoroWidget = () => {
       <button
         type="button"
         className={`qb-pomodoro-pill ${isRunning ? 'qb-pomodoro-pill--running' : ''}`}
-        aria-label={`Abrir Pomodoro, ${clock} restantes`}
+        aria-label={t.pomodoro.open(clock)}
         onClick={() => pomodoro.setExpanded(true)}>
         🍅 {clock}
       </button>
@@ -60,22 +62,22 @@ export const PomodoroWidget = () => {
   const selectable = linked && !options.some(quest => quest.id === linked.id) ? [linked, ...options] : options;
 
   return (
-    <section className="qb-pomodoro" aria-label="Pomodoro">
+    <section className="qb-pomodoro" aria-label={t.pomodoro.title}>
       <div className="qb-pomodoro__header">
-        <strong>🍅 Pomodoro</strong>
+        <strong>🍅 {t.pomodoro.title}</strong>
         <div className="qb-pomodoro__header-actions">
           <button
             type="button"
             className="qb-pomodoro__icon-button"
             aria-pressed={pomodoro.isMuted}
-            aria-label={pomodoro.isMuted ? 'Ativar som' : 'Silenciar som'}
+            aria-label={pomodoro.isMuted ? t.pomodoro.unmute : t.pomodoro.mute}
             onClick={pomodoro.toggleMute}>
             {pomodoro.isMuted ? '🔇' : '🔔'}
           </button>
           <button
             type="button"
             className="qb-pomodoro__icon-button"
-            aria-label="Minimizar Pomodoro"
+            aria-label={t.pomodoro.minimize}
             onClick={() => pomodoro.setExpanded(false)}>
             −
           </button>
@@ -90,35 +92,35 @@ export const PomodoroWidget = () => {
             aria-pressed={pomodoro.mode === mode}
             className={`qb-pomodoro__mode ${pomodoro.mode === mode ? 'qb-pomodoro__mode--active' : ''}`}
             onClick={() => pomodoro.selectMode(mode)}>
-            {POMODORO_MODE_LABEL[mode]}
+            {t.pomodoro.modes[mode]}
           </button>
         ))}
       </div>
 
-      <output className="qb-pomodoro__clock" aria-label="Tempo restante">
+      <output className="qb-pomodoro__clock" aria-label={t.pomodoro.remaining}>
         {clock}
       </output>
 
       <div className="qb-pomodoro__controls">
         {isRunning ? (
           <button type="button" className="qb-btn" onClick={pomodoro.pause}>
-            Pausar
+            {t.pomodoro.pause}
           </button>
         ) : (
           <button type="button" className="qb-btn qb-btn--primary" onClick={pomodoro.start}>
-            {pomodoro.status === 'paused' ? 'Retomar' : 'Iniciar'}
+            {pomodoro.status === 'paused' ? t.pomodoro.resume : t.pomodoro.start}
           </button>
         )}
         <button type="button" className="qb-btn" onClick={pomodoro.reset}>
-          Reiniciar
+          {t.pomodoro.reset}
         </button>
         <button type="button" className="qb-btn" onClick={pomodoro.skip}>
-          Pular
+          {t.pomodoro.skip}
         </button>
       </div>
 
       <label className="qb-pomodoro__field">
-        Missão em foco
+        {t.pomodoro.focusQuest}
         <select
           className="qb-input"
           value={linked?.id ?? ''}
@@ -126,7 +128,7 @@ export const PomodoroWidget = () => {
             const quest = selectable.find(item => item.id === event.target.value);
             pomodoro.linkQuest(quest ? { id: quest.id, title: quest.title } : null);
           }}>
-          <option value="">Sem missão vinculada</option>
+          <option value="">{t.pomodoro.noQuest}</option>
           {selectable.map(quest => (
             <option key={quest.id} value={quest.id}>
               {quest.title}
@@ -135,21 +137,21 @@ export const PomodoroWidget = () => {
         </select>
       </label>
 
-      <p className="qb-pomodoro__cycles">Ciclos de foco nesta sessão: {pomodoro.completedFocusCycles}</p>
+      <p className="qb-pomodoro__cycles">{t.pomodoro.cycles(pomodoro.completedFocusCycles)}</p>
 
       <button
         type="button"
         className="qb-pomodoro__settings-toggle"
         aria-expanded={showSettings}
         onClick={() => setShowSettings(value => !value)}>
-        Durações
+        {t.pomodoro.durations}
       </button>
       {showSettings && (
         <div className="qb-pomodoro__settings">
           {MODES.map(mode => (
             <DurationField
               key={mode}
-              label={`${POMODORO_MODE_LABEL[mode]} (min)`}
+              label={t.pomodoro.minutes(t.pomodoro.modes[mode])}
               minutes={pomodoro.durations[mode]}
               onCommit={minutes =>
                 pomodoro.setDurations({ ...pomodoro.durations, [mode]: minutes } as PomodoroDurations)

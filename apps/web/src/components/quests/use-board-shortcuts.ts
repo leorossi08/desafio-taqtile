@@ -10,14 +10,16 @@ export interface BoardShortcutHandlers {
   onEscape?: () => void;
 }
 
-export const BOARD_SHORTCUTS: Array<{ keys: string; description: string }> = [
-  { keys: 'N', description: 'Nova missão' },
-  { keys: '/', description: 'Focar na busca' },
-  { keys: 'C', description: 'Alternar Quadro / Calendário' },
-  { keys: 'P', description: 'Abrir o Pomodoro' },
-  { keys: 'T', description: 'Abrir o Cemitério' },
-  { keys: '?', description: 'Mostrar esta ajuda' },
-  { keys: 'Esc', description: 'Fechar / limpar a busca' },
+export type ShortcutId = 'newQuest' | 'search' | 'toggleView' | 'pomodoro' | 'trash' | 'help' | 'escape';
+
+export const BOARD_SHORTCUTS: Array<{ keys: string; id: ShortcutId }> = [
+  { keys: 'N', id: 'newQuest' },
+  { keys: '/', id: 'search' },
+  { keys: 'C', id: 'toggleView' },
+  { keys: 'P', id: 'pomodoro' },
+  { keys: 'T', id: 'trash' },
+  { keys: '?', id: 'help' },
+  { keys: 'Esc', id: 'escape' },
 ];
 
 const isTypingTarget = (target: EventTarget | null): boolean => {

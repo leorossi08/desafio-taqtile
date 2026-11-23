@@ -1,11 +1,12 @@
 import { PlayerAvatarIcon } from '@components/auth/avatar-icons';
+import { useI18n } from '@core/i18n/i18n.context';
 import type { Player } from '@domain/model/player.model';
 import type { Achievement } from '@domain/model/quest.model';
 import { useState } from 'react';
 import { RiEditLine, RiLogoutBoxRLine } from 'react-icons/ri';
 import { AchievementsModal } from './achievements-modal.component';
 import { style } from './quest-player-hud.component.style';
-import { getLevelTitle, progressFromTotalXp } from './quest-presentation';
+import { progressFromTotalXp } from './quest-presentation';
 
 interface QuestPlayerHudProps {
   progress?: { level: number; currentLevelXp: number; progressPercent: number } | null;
@@ -24,9 +25,10 @@ export const QuestPlayerHud = ({
   onEditProfile,
   onLogout,
 }: QuestPlayerHudProps) => {
+  const { t } = useI18n();
   const [isAchievementsOpen, setIsAchievementsOpen] = useState(false);
   const { level, currentLevelXp, progressPercent } = progress ?? progressFromTotalXp(0);
-  const title = getLevelTitle(level);
+  const title = t.hud.levelTitle(level);
   const classes = style();
 
   return (
@@ -39,21 +41,19 @@ export const QuestPlayerHud = ({
           <div className={classes.nameRow()}>
             <div className={classes.name()}>{player ? player.displayName : title}</div>
           </div>
-          <div className={classes.subtitle()}>
-            {title} da Guilda Taqtile · Nível {level}
-          </div>
+          <div className={classes.subtitle()}>{t.hud.subtitle(title, level)}</div>
         </div>
       </div>
 
       <div className={classes.xpSection()}>
         <div className={classes.xpHeader()}>
-          <span>Experiência</span>
+          <span>{t.hud.experience}</span>
           <span className={classes.xpValue()}>{currentLevelXp} / 100 XP</span>
         </div>
         <div
           // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role
           role="progressbar"
-          aria-label="Experiência até o próximo nível"
+          aria-label={t.hud.experienceToNext}
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={currentLevelXp}
@@ -64,13 +64,13 @@ export const QuestPlayerHud = ({
 
       <div className="qb-hud-badges">
         {streakDays > 0 && (
-          <span className="qb-streak" title="Dias seguidos concluindo missões">
-            🔥 {streakDays} {streakDays === 1 ? 'dia' : 'dias'}
+          <span className="qb-streak" title={t.hud.streakTitle}>
+            {t.hud.streak(streakDays)}
           </span>
         )}
         {achievements.length > 0 && (
           <button type="button" onClick={() => setIsAchievementsOpen(true)} className={classes.actionButton()}>
-            🏆 Conquistas {achievements.filter(a => a.unlocked).length}/{achievements.length}
+            {t.hud.achievementsButton(achievements.filter(a => a.unlocked).length, achievements.length)}
           </button>
         )}
       </div>
@@ -78,15 +78,19 @@ export const QuestPlayerHud = ({
       {(onEditProfile || onLogout) && (
         <div className={classes.actions()}>
           {onEditProfile && (
-            <button type="button" onClick={onEditProfile} className={classes.actionButton()} aria-label="Editar perfil">
+            <button
+              type="button"
+              onClick={onEditProfile}
+              className={classes.actionButton()}
+              aria-label={t.hud.editProfile}>
               <RiEditLine className={classes.actionIcon()} aria-hidden="true" />
-              <span>Perfil</span>
+              <span>{t.hud.profile}</span>
             </button>
           )}
           {onLogout && (
-            <button type="button" onClick={onLogout} className={classes.actionButton()} aria-label="Sair da conta">
+            <button type="button" onClick={onLogout} className={classes.actionButton()} aria-label={t.hud.logoutAria}>
               <RiLogoutBoxRLine className={classes.actionIcon()} aria-hidden="true" />
-              <span>Sair</span>
+              <span>{t.hud.logout}</span>
             </button>
           )}
         </div>

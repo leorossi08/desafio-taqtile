@@ -8,6 +8,8 @@ import {
   formatDateInputMask,
   formatQuestAge,
   formatQuestDueDate,
+  describeQuestEvent,
+  formatQuestAge as formatAge,
   formatTimeInputMask,
   hasExplicitDueTime,
   isValidTime,
@@ -192,6 +194,26 @@ describe('quest-presentation', () => {
       expect(brDateToNativeDateValue('31/12/2026')).toBe('2026-12-31');
       expect(brDateToNativeDateValue('31/02/2026')).toBe('');
       expect(brDateToNativeDateValue('12/05')).toBe('');
+    });
+  });
+
+  describe('localized helpers', () => {
+    it('describes timeline events in both languages', () => {
+      const event = { type: 'status_changed', payload: { from: 'open', to: 'in_progress' } };
+      expect(describeQuestEvent(event)).toBe('Movida de Pergaminhos Novos para Em Jornada.');
+      expect(describeQuestEvent(event, 'en-US')).toBe('Moved from New Scrolls to On a Journey.');
+      expect(describeQuestEvent({ type: 'step_completed', payload: { title: 'A' } }, 'en-US')).toBe(
+        'Step "A" completed.',
+      );
+      expect(describeQuestEvent({ type: 'updated', payload: { fields: ['dueDate'] } }, 'en-US')).toBe(
+        'Quest edited (deadline).',
+      );
+    });
+
+    it('formats the quest age and level title per locale', () => {
+      const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+      expect(formatAge(oneHourAgo, 'en-US')).toBe('Opened about 1 hour ago');
+      expect(getLevelTitle(3, 'en-US')).toBe('Warrior');
     });
   });
 });

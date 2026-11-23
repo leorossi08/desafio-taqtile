@@ -3,6 +3,7 @@ import { Body } from '@atomic/atm.typography';
 import { Col, Grid } from '@atomic/obj.grid';
 import { PlayerProfileModal } from '@components/auth/player-profile-modal.component';
 import { useOptionalAuth } from '@core/auth/auth.context';
+import { useI18n } from '@core/i18n/i18n.context';
 import { useOptionalPomodoro } from '@core/pomodoro/pomodoro.context';
 import { useRealtimeRefresh } from '@core/realtime/realtime.context';
 import { useToast } from '@core/toast/toast.context';
@@ -28,7 +29,6 @@ import {
   NEXT_STATUS,
   PREVIOUS_STATUS,
   QUEST_STATUS_COLUMNS,
-  STATUS_COLUMN_TITLE,
   progressFromTotalXp,
   questXpDelta,
 } from './quest-presentation';
@@ -38,6 +38,16 @@ import { useBoardUrlFilters } from './use-board-url-filters';
 
 const QuestBoardPage = () => {
   const auth = useOptionalAuth();
+  const { t } = useI18n();
+  const localizedColumns = useMemo(
+    () =>
+      QUEST_STATUS_COLUMNS.map(column => ({
+        status: column.status,
+        title: t.board.columns[column.status].title,
+        subtitle: t.board.columns[column.status].subtitle,
+      })),
+    [t],
+  );
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
   const filters = useBoardUrlFilters();
   const [debouncedSearch, setDebouncedSearch] = useState(filters.search);
@@ -127,10 +137,13 @@ const QuestBoardPage = () => {
   const announceAchievements = useCallback(
     (unlocked?: Achievement[]) => {
       for (const achievement of unlocked ?? []) {
-        showToast({ message: `🏆 Conquista desbloqueada: ${achievement.title}!`, durationMs: 8000 });
+        showToast({
+          message: t.board.achievementUnlocked(t.achievements.catalog[achievement.code]?.title ?? achievement.title),
+          durationMs: 8000,
+        });
       }
     },
-    [showToast],
+    [showToast, t],
   );
 
   const clearMove = (questId: string) =>
@@ -154,8 +167,8 @@ const QuestBoardPage = () => {
 
     const rollback = () => {
       clearMove(questId);
-      setBoardActionError('Falha ao mover a missão. A posição foi revertida.');
-      setLiveAnnouncement('Falha ao mover a missão. A posição foi revertida.');
+      setBoardActionError(t.board.moveFailed);
+      setLiveAnnouncement(t.board.moveFailed);
     };
 
     try {
@@ -163,7 +176,7 @@ const QuestBoardPage = () => {
       if (!updated) {
         rollback();
       } else {
-        setLiveAnnouncement(`Missão "${quest.title}" movida para ${STATUS_COLUMN_TITLE[targetStatus]}.`);
+        setLiveAnnouncement(t.board.moved(quest.title, t.board.columns[targetStatus].title));
         announceAchievements(updated.newlyUnlockedAchievements);
         // Keep the optimistic position until the server state (columns + progress) has caught up.
         await refetchAll();
@@ -219,7 +232,7 @@ const QuestBoardPage = () => {
 
   const displayColumns = useMemo(
     () =>
-      QUEST_STATUS_COLUMNS.map(column => {
+      localizedColumns.map(column => {
         const server = columns[column.status];
         const own = server.quests.filter(quest => effectiveStatus(quest) === column.status);
         const movedIn = allLoadedQuests
@@ -234,7 +247,7 @@ const QuestBoardPage = () => {
           isLoadingMore: server.isLoadingMore,
         };
       }),
-    [columns, allLoadedQuests, effectiveStatus],
+    [localizedColumns, columns, allLoadedQuests, effectiveStatus],
   );
 
   const handleCreateQuest = async (input: QuestInput) => {
@@ -244,7 +257,7 @@ const QuestBoardPage = () => {
         try {
           await copyStepsToQuest(created.id, clonedStepTitles);
         } catch {
-          setBoardActionError('A missão foi duplicada, mas nem todas as etapas puderam ser copiadas.');
+          setBoardActionError(t.board.duplicateStepsFailed);
         }
       }
       setIsCreateModalOpen(false);
@@ -285,21 +298,21 @@ const QuestBoardPage = () => {
     const restored = await restoreQuest(questId);
     if (restored) {
       void refetchAll();
-      setLiveAnnouncement('Missão restaurada.');
+      setLiveAnnouncement(t.board.restored);
     } else {
-      setBoardActionError('Não foi possível desfazer a exclusão.');
+      setBoardActionError(t.board.undoFailed);
     }
   };
 
   const handleDeleteQuest = async (id: string) => {
-    const title = deletingQuest?.title ?? 'Missão';
+    const title = deletingQuest?.title ?? t.board.quest;
     const success = await deleteQuest(id);
     if (success) {
       setDeletingQuest(null);
       void refetchAll();
       showToast({
-        message: `"${title}" foi enviada ao cemitério.`,
-        actionLabel: 'Desfazer',
+        message: t.board.sentToGraveyard(title),
+        actionLabel: t.board.undo,
         onAction: () => void handleUndoDelete(id),
       });
     }
@@ -352,7 +365,7 @@ const QuestBoardPage = () => {
           <div role="alert" className={classes.alertBanner()}>
             <span>{boardActionError}</span>
             <button type="button" onClick={() => setBoardActionError(null)} className={classes.alertDismiss()}>
-              Fechar
+              {t.board.dismiss}
             </button>
           </div>
         </Col>
@@ -361,7 +374,7 @@ const QuestBoardPage = () => {
       {isInitialLoading && (
         <Col sm={12}>
           <div className={classes.columnsGrid()}>
-            {QUEST_STATUS_COLUMNS.map(column => (
+            {localizedColumns.map(column => (
               <QuestColumn
                 key={column.status}
                 status={column.status}
@@ -380,7 +393,7 @@ const QuestBoardPage = () => {
         <Col sm={12} className={classes.errorState()}>
           <Body role="alert">{error.message}</Body>
           <Button variant="secondary" onClick={() => void refetchAll()} className={classes.retryButton()}>
-            Tentar de novo
+            {t.board.retry}
           </Button>
         </Col>
       )}
@@ -428,7 +441,7 @@ const QuestBoardPage = () => {
         initialValues={
           clonedQuest
             ? {
-                title: `${clonedQuest.title} (Cópia)`,
+                title: `${clonedQuest.title} ${t.quest.copySuffix}`,
                 description: clonedQuest.description,
                 difficulty: clonedQuest.difficulty,
                 tags: clonedQuest.tags,

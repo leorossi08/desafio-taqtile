@@ -1,3 +1,4 @@
+import { readStoredLocale } from '@core/i18n/i18n.context';
 import { extractTraceId, generateRequestId, generateTraceparent, recordTelemetryEvent } from '@core/telemetry/logger';
 
 export const API_BASE_URL = `${import.meta.env.VITE_API_URL ?? ''}/api/v1`;
@@ -53,6 +54,7 @@ export async function apiRequest<T>(path: string, init?: ApiRequestInit): Promis
         'Content-Type': 'application/json',
         'X-Request-ID': requestId,
         traceparent,
+        'Accept-Language': readStoredLocale(),
         ...requestInit.headers,
       },
     });

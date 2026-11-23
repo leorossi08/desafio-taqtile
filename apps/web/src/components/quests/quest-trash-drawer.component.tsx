@@ -1,10 +1,9 @@
+import { useI18n } from '@core/i18n/i18n.context';
 import type { Quest } from '@domain/model/quest.model';
 import { useQuestTrash } from '@domain/quests/use-quest-trash.use-case';
 import * as Dialog from '@radix-ui/react-dialog';
-import { formatDistanceToNow } from 'date-fns';
-import { ptBR } from 'date-fns/locale/pt-BR';
 import { useState } from 'react';
-import { QUEST_DIFFICULTY_LABEL } from './quest-presentation';
+import { formatDistance } from './quest-presentation';
 
 interface QuestTrashDrawerProps {
   opened: boolean;
@@ -14,6 +13,7 @@ interface QuestTrashDrawerProps {
 }
 
 export const QuestTrashDrawer = ({ opened, onClose, onRestored }: QuestTrashDrawerProps) => {
+  const { t, locale } = useI18n();
   const { quests, count, hasNextPage, isLoading, error, loadMore, restore, removePermanently } = useQuestTrash(opened);
   const [confirmingId, setConfirmingId] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -48,12 +48,10 @@ export const QuestTrashDrawer = ({ opened, onClose, onRestored }: QuestTrashDraw
         <Dialog.Content className="qb-drawer" aria-describedby={undefined}>
           <div className="qb-drawer__header">
             <div>
-              <Dialog.Title className="qb-drawer__title">Cemitério de Missões</Dialog.Title>
-              <p className="qb-drawer__subtitle">
-                {count === 0 ? 'Nenhuma missão enterrada' : `${count} missão(ões) aguardando ressurreição`}
-              </p>
+              <Dialog.Title className="qb-drawer__title">{t.trash.title}</Dialog.Title>
+              <p className="qb-drawer__subtitle">{count === 0 ? t.trash.empty : t.trash.waiting(count)}</p>
             </div>
-            <Dialog.Close className="qb-drawer__close" aria-label="Fechar cemitério">
+            <Dialog.Close className="qb-drawer__close" aria-label={t.trash.close}>
               ×
             </Dialog.Close>
           </div>
@@ -64,26 +62,27 @@ export const QuestTrashDrawer = ({ opened, onClose, onRestored }: QuestTrashDraw
                 {error.message}
               </p>
             )}
-            {isLoading && quests.length === 0 && <p className="qb-drawer__empty">Vasculhando as covas…</p>}
-            {!isLoading && !error && quests.length === 0 && (
-              <p className="qb-drawer__empty">O cemitério está vazio. Nenhuma missão foi excluída.</p>
-            )}
+            {isLoading && quests.length === 0 && <p className="qb-drawer__empty">{t.trash.searching}</p>}
+            {!isLoading && !error && quests.length === 0 && <p className="qb-drawer__empty">{t.trash.emptyBody}</p>}
 
             {quests.map(quest => (
               <article key={quest.id} className="qb-trash-item">
                 <h3 className="qb-trash-item__title">{quest.title}</h3>
                 <p className="qb-trash-item__meta">
-                  {QUEST_DIFFICULTY_LABEL[quest.difficulty]} · {quest.xpReward} XP · criada há{' '}
-                  {formatDistanceToNow(new Date(quest.createdAt), { locale: ptBR })}
+                  {t.trash.meta(
+                    t.board.difficulty[quest.difficulty],
+                    quest.xpReward,
+                    formatDistance(quest.createdAt, locale),
+                  )}
                 </p>
                 <div className="qb-trash-item__actions">
                   <button
                     type="button"
                     className="qb-btn"
                     disabled={busyId === quest.id}
-                    aria-label={`Restaurar missão ${quest.title}`}
+                    aria-label={t.trash.restoreAria(quest.title)}
                     onClick={() => void handleRestore(quest)}>
-                    Restaurar
+                    {t.trash.restore}
                   </button>
                   {confirmingId === quest.id ? (
                     <>
@@ -91,12 +90,12 @@ export const QuestTrashDrawer = ({ opened, onClose, onRestored }: QuestTrashDraw
                         type="button"
                         className="qb-btn qb-btn--danger-solid"
                         disabled={busyId === quest.id}
-                        aria-label={`Confirmar exclusão permanente de ${quest.title}`}
+                        aria-label={t.trash.confirmDeleteAria(quest.title)}
                         onClick={() => void handleRemove(quest)}>
-                        Confirmar exclusão
+                        {t.trash.confirmDelete}
                       </button>
                       <button type="button" className="qb-btn" onClick={() => setConfirmingId(null)}>
-                        Cancelar
+                        {t.common.cancel}
                       </button>
                     </>
                   ) : (
@@ -104,9 +103,9 @@ export const QuestTrashDrawer = ({ opened, onClose, onRestored }: QuestTrashDraw
                       type="button"
                       className="qb-btn qb-btn--danger"
                       disabled={busyId === quest.id}
-                      aria-label={`Excluir permanentemente ${quest.title}`}
+                      aria-label={t.trash.deleteForeverAria(quest.title)}
                       onClick={() => setConfirmingId(quest.id)}>
-                      Excluir permanentemente
+                      {t.trash.deleteForever}
                     </button>
                   )}
                 </div>
@@ -115,7 +114,7 @@ export const QuestTrashDrawer = ({ opened, onClose, onRestored }: QuestTrashDraw
 
             {hasNextPage && (
               <button type="button" className="qb-btn qb-btn--block" onClick={() => void loadMore()}>
-                Carregar mais
+                {t.common.loadMore}
               </button>
             )}
           </div>

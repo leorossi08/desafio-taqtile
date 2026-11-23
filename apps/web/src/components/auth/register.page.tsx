@@ -1,8 +1,10 @@
 import { Button } from '@atomic/atm.button';
 import { PasswordInput, TextInput } from '@atomic/atm.text-input';
 import { Body, H1, InputLabel } from '@atomic/atm.typography';
+import { LanguageSwitcher } from '@components/common/language-switcher.component';
 import { useAuth } from '@core/auth/auth.context';
 import { ApiError } from '@core/http/http-client';
+import { useI18n } from '@core/i18n/i18n.context';
 import type { AvatarIcon } from '@domain/model/player.model';
 import { type FormEvent, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router';
@@ -12,6 +14,7 @@ import { AVATAR_ICON_OPTIONS } from './avatar-icons';
 const MIN_PASSWORD_LENGTH = 6;
 
 export function RegisterPage() {
+  const { t } = useI18n();
   const { player, isLoading: authLoading, register } = useAuth();
   const navigate = useNavigate();
   const [displayName, setDisplayName] = useState('');
@@ -29,11 +32,11 @@ export function RegisterPage() {
     return <Navigate to="/" replace />;
   }
 
-  const nameError = submitAttempted && !displayName.trim() ? 'Informe o nome do herói.' : undefined;
-  const emailError = submitAttempted && !email.trim() ? 'Informe seu e-mail.' : undefined;
+  const nameError = submitAttempted && !displayName.trim() ? t.auth.register.heroNameRequired : undefined;
+  const emailError = submitAttempted && !email.trim() ? t.auth.emailRequired : undefined;
   const passwordError =
     submitAttempted && password.length < MIN_PASSWORD_LENGTH
-      ? `A senha deve ter pelo menos ${MIN_PASSWORD_LENGTH} caracteres.`
+      ? t.auth.register.passwordTooShort(MIN_PASSWORD_LENGTH)
       : undefined;
 
   const handleSubmit = async (event: FormEvent) => {
@@ -64,7 +67,7 @@ export function RegisterPage() {
       });
       navigate('/', { replace: true });
     } catch (error) {
-      setApiError(error instanceof ApiError ? error.message : 'Não foi possível criar sua conta.');
+      setApiError(error instanceof ApiError ? error.message : t.auth.register.failed);
     } finally {
       setSubmitting(false);
     }
@@ -75,15 +78,18 @@ export function RegisterPage() {
   return (
     <div className={classes.page()}>
       <section className={classes.card()} aria-labelledby="register-heading">
-        <span className={classes.eyebrow()}>QUADRO DA GUILDA</span>
+        <div className="qb-auth-lang">
+          <LanguageSwitcher />
+        </div>
+        <span className={classes.eyebrow()}>{t.auth.eyebrow}</span>
         <H1 id="register-heading" className={classes.title()}>
-          Alistar-se na Guilda
+          {t.auth.register.title}
         </H1>
-        <Body className={classes.subtitle()}>Crie sua ficha de herói para gerenciar missões e ganhar XP.</Body>
+        <Body className={classes.subtitle()}>{t.auth.register.subtitle}</Body>
 
         <form onSubmit={handleSubmit} noValidate className={classes.form()}>
           <div className={classes.fieldGroup()}>
-            <InputLabel htmlFor="register-name">Nome do herói</InputLabel>
+            <InputLabel htmlFor="register-name">{t.auth.register.heroName}</InputLabel>
             <TextInput
               ref={displayNameRef}
               id="register-name"
@@ -92,7 +98,7 @@ export function RegisterPage() {
                 setDisplayName(typeof eventOrValue === 'string' ? eventOrValue : eventOrValue.target.value)
               }
               maxLength={100}
-              placeholder="Aldric, o Valente"
+              placeholder={t.auth.register.heroNamePlaceholder}
               required
               invalid={!!nameError}
               aria-invalid={!!nameError}
@@ -106,7 +112,7 @@ export function RegisterPage() {
           </div>
 
           <div className={classes.fieldGroup()}>
-            <InputLabel htmlFor="register-email">E-mail</InputLabel>
+            <InputLabel htmlFor="register-email">{t.auth.email}</InputLabel>
             <TextInput
               ref={emailRef}
               id="register-email"
@@ -116,7 +122,7 @@ export function RegisterPage() {
               onChange={eventOrValue =>
                 setEmail(typeof eventOrValue === 'string' ? eventOrValue : eventOrValue.target.value)
               }
-              placeholder="heroi@guilda.com"
+              placeholder={t.auth.emailPlaceholder}
               required
               invalid={!!emailError}
               aria-invalid={!!emailError}
@@ -130,7 +136,7 @@ export function RegisterPage() {
           </div>
 
           <div className={classes.fieldGroup()}>
-            <InputLabel htmlFor="register-password">Senha</InputLabel>
+            <InputLabel htmlFor="register-password">{t.auth.password}</InputLabel>
             <PasswordInput
               ref={passwordRef}
               id="register-password"
@@ -138,7 +144,7 @@ export function RegisterPage() {
               onChange={eventOrValue =>
                 setPassword(typeof eventOrValue === 'string' ? eventOrValue : eventOrValue.target.value)
               }
-              placeholder="Mínimo 6 caracteres"
+              placeholder={t.auth.register.passwordPlaceholder}
               required
               invalid={!!passwordError}
               aria-invalid={!!passwordError}
@@ -152,9 +158,9 @@ export function RegisterPage() {
           </div>
 
           <div className={classes.fieldGroup()}>
-            <InputLabel>Brasão do herói</InputLabel>
-            <fieldset className={classes.avatarGrid()} aria-label="Brasão do herói">
-              {AVATAR_ICON_OPTIONS.map(({ value, label, Icon }) => {
+            <InputLabel>{t.auth.register.crest}</InputLabel>
+            <fieldset className={classes.avatarGrid()} aria-label={t.auth.register.crest}>
+              {AVATAR_ICON_OPTIONS.map(({ value, Icon }) => {
                 const isSelected = avatarIcon === value;
                 return (
                   <button
@@ -164,7 +170,7 @@ export function RegisterPage() {
                     aria-pressed={isSelected}
                     className={classes.avatarOption({ selected: isSelected })}>
                     <Icon className={classes.avatarIcon()} aria-hidden="true" />
-                    <span>{label}</span>
+                    <span>{t.auth.avatars[value]}</span>
                   </button>
                 );
               })}
@@ -178,14 +184,14 @@ export function RegisterPage() {
           )}
 
           <Button type="submit" variant="cta" expanded loading={submitting}>
-            Criar conta
+            {t.auth.register.submit}
           </Button>
         </form>
 
         <p className={classes.footer()}>
-          Já possui conta?{' '}
+          {t.auth.register.hasAccount}{' '}
           <Link to="/login" className={classes.link()}>
-            Entrar
+            {t.auth.register.login}
           </Link>
         </p>
       </section>

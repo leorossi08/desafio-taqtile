@@ -3,11 +3,12 @@ import { FaIcon } from '@atomic/atm.fa-icon';
 import { TextInput } from '@atomic/atm.text-input';
 import { H1 } from '@atomic/atm.typography';
 import { Col, Row } from '@atomic/obj.grid';
+import { useI18n } from '@core/i18n/i18n.context';
 import type { DueFilter, QuestDifficulty, QuestSortBy } from '@domain/model/quest.model';
 import type * as React from 'react';
 import { RiDeleteBinLine } from 'react-icons/ri';
 import { style } from './quest-board-header.component.style';
-import { DUE_FILTER_OPTIONS, QUEST_DIFFICULTY_LABEL, SORT_OPTIONS } from './quest-presentation';
+import { DUE_FILTER_OPTIONS, SORT_OPTIONS } from './quest-presentation';
 
 interface QuestBoardHeaderProps {
   onCreateClick: () => void;
@@ -42,17 +43,18 @@ export const QuestBoardHeader = ({
   selectedTag = '',
   onTagChange,
 }: QuestBoardHeaderProps) => {
+  const { t } = useI18n();
   const classes = style();
 
   return (
     <Row cols={12} className={classes.row()}>
       <Col sm={6}>
-        <span className={classes.eyebrow()}>TAQTILE · DESAFIO DE ESTÁGIO</span>
-        <H1 className={classes.title()}>Quadro da Guilda</H1>
+        <span className={classes.eyebrow()}>{t.board.eyebrow}</span>
+        <H1 className={classes.title()}>{t.board.title}</H1>
         <div className={classes.filtersRow()}>
           {onDifficultyToggle && (
             <div className={classes.filterGroup()}>
-              <span className={classes.filterLabel()}>Dificuldade:</span>
+              <span className={classes.filterLabel()}>{t.board.difficultyLabel}</span>
               {(['easy', 'normal', 'high'] as const).map(diff => {
                 const isSelected = selectedDifficulties.includes(diff);
                 return (
@@ -62,7 +64,7 @@ export const QuestBoardHeader = ({
                     onClick={() => onDifficultyToggle(diff)}
                     className={classes.difficultyChip({ selected: isSelected })}
                     aria-pressed={isSelected}>
-                    {QUEST_DIFFICULTY_LABEL[diff]}
+                    {t.board.difficulty[diff]}
                   </button>
                 );
               })}
@@ -71,17 +73,17 @@ export const QuestBoardHeader = ({
           {onDueFilterChange && (
             <div className={classes.filterGroup()}>
               <label htmlFor="due-filter-select" className={classes.filterLabel()}>
-                Prazo:
+                {t.board.dueLabel}
               </label>
               <select
                 id="due-filter-select"
-                aria-label="Filtrar por prazo"
+                aria-label={t.board.filterByDue}
                 value={dueFilter}
                 onChange={e => onDueFilterChange(e.target.value as DueFilter)}
                 className={classes.filterSelect()}>
                 {DUE_FILTER_OPTIONS.map(option => (
                   <option key={option.value} value={option.value}>
-                    {option.label}
+                    {t.board.due[option.value]}
                   </option>
                 ))}
               </select>
@@ -90,17 +92,17 @@ export const QuestBoardHeader = ({
           {onSortChange && (
             <div className={classes.filterGroup()}>
               <label htmlFor="sort-select" className={classes.filterLabel()}>
-                Ordem:
+                {t.board.sortLabel}
               </label>
               <select
                 id="sort-select"
-                aria-label="Ordenar missões"
+                aria-label={t.board.sortQuests}
                 value={sortBy}
                 onChange={e => onSortChange(e.target.value as QuestSortBy)}
                 className={classes.filterSelect()}>
                 {SORT_OPTIONS.map(option => (
                   <option key={option.value} value={option.value}>
-                    {option.label}
+                    {t.board.sort[option.value]}
                   </option>
                 ))}
               </select>
@@ -109,15 +111,15 @@ export const QuestBoardHeader = ({
           {onTagChange && availableTags && availableTags.length > 0 && (
             <div className={classes.filterGroup()}>
               <label htmlFor="tag-filter-select" className={classes.filterLabel()}>
-                Tag:
+                {t.board.tagLabel}
               </label>
               <select
                 id="tag-filter-select"
-                aria-label="Filtrar por tag"
+                aria-label={t.board.filterByTag}
                 value={selectedTag}
                 onChange={e => onTagChange(e.target.value)}
                 className={classes.filterSelect()}>
-                <option value="">Todas as tags</option>
+                <option value="">{t.board.allTags}</option>
                 {availableTags.map(tag => (
                   <option key={tag} value={tag}>
                     #{tag}
@@ -133,22 +135,22 @@ export const QuestBoardHeader = ({
           <div className={classes.searchWrapper()}>
             <TextInput
               ref={searchInputRef}
-              placeholder="Buscar missões..."
+              placeholder={t.board.searchPlaceholder}
               value={searchValue}
               onChange={e => onSearchChange(typeof e === 'string' ? e : e.target.value)}
-              aria-label="Buscar missões por título"
+              aria-label={t.board.searchAria}
             />
           </div>
         )}
         {onTrashClick && (
           <button type="button" onClick={onTrashClick} className="qb-header-button">
             <RiDeleteBinLine aria-hidden="true" />
-            Cemitério
+            {t.board.graveyard}
           </button>
         )}
         <Button variant="cta" onClick={onCreateClick} className={classes.createButton()}>
           <FaIcon.StepperPlus />
-          Nova missão
+          {t.board.newQuest}
         </Button>
       </Col>
     </Row>

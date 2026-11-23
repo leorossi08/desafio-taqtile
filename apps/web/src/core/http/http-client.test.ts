@@ -186,4 +186,18 @@ describe('apiRequest', () => {
     expect(getTelemetryLogs().at(-1)).toMatchObject({ event: 'http.error', reason: 'network', method: 'POST' });
     expect(error.requestId).toBeDefined();
   });
+
+  it('sends the active language in Accept-Language', async () => {
+    mockFetch({ ok: true, status: 200, json: async () => ({}) });
+    await apiRequest('/quests');
+    const first = vi.mocked(fetch).mock.calls[0][1] as RequestInit;
+    expect((first.headers as Record<string, string>)['Accept-Language']).toBe('pt-BR');
+
+    localStorage.setItem('qb:locale', 'en-US');
+    mockFetch({ ok: true, status: 200, json: async () => ({}) });
+    await apiRequest('/quests');
+    const second = vi.mocked(fetch).mock.calls[0][1] as RequestInit;
+    expect((second.headers as Record<string, string>)['Accept-Language']).toBe('en-US');
+    localStorage.removeItem('qb:locale');
+  });
 });

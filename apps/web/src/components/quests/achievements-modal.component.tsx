@@ -1,4 +1,5 @@
 import { Modal } from '@atomic/obj.modal';
+import { useI18n } from '@core/i18n/i18n.context';
 import type { Achievement } from '@domain/model/quest.model';
 
 interface AchievementsModalProps {
@@ -8,13 +9,12 @@ interface AchievementsModalProps {
 }
 
 export const AchievementsModal = ({ opened, onClose, achievements }: AchievementsModalProps) => {
+  const { t } = useI18n();
   const unlockedCount = achievements.filter(a => a.unlocked).length;
 
   return (
-    <Modal opened={opened} onClose={onClose} title="Conquistas" description="Conquistas desbloqueadas e bloqueadas">
-      <p className="qb-achievements__summary">
-        {unlockedCount} de {achievements.length} conquistas desbloqueadas
-      </p>
+    <Modal opened={opened} onClose={onClose} title={t.achievements.title} description={t.achievements.description}>
+      <p className="qb-achievements__summary">{t.achievements.summary(unlockedCount, achievements.length)}</p>
       <ul className="qb-achievements">
         {achievements.map(achievement => (
           <li
@@ -24,9 +24,15 @@ export const AchievementsModal = ({ opened, onClose, achievements }: Achievement
               {achievement.unlocked ? '🏆' : '🔒'}
             </span>
             <div>
-              <strong className="qb-achievement__title">{achievement.title}</strong>
-              <p className="qb-achievement__description">{achievement.description}</p>
-              <span className="qb-achievement__status">{achievement.unlocked ? 'Desbloqueada' : 'Bloqueada'}</span>
+              <strong className="qb-achievement__title">
+                {t.achievements.catalog[achievement.code]?.title ?? achievement.title}
+              </strong>
+              <p className="qb-achievement__description">
+                {t.achievements.catalog[achievement.code]?.description ?? achievement.description}
+              </p>
+              <span className="qb-achievement__status">
+                {achievement.unlocked ? t.achievements.unlocked : t.achievements.locked}
+              </span>
             </div>
           </li>
         ))}

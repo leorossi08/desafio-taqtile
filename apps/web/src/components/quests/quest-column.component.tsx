@@ -1,26 +1,11 @@
+import { useI18n } from '@core/i18n/i18n.context';
 import type { Quest, QuestStatus } from '@domain/model/quest.model';
 import { type DragEvent, useState } from 'react';
 import { QuestCardSkeleton } from './quest-card-skeleton.component';
 import { QuestCard } from './quest-card.component';
 import { style } from './quest-column.component.style';
 
-const COLUMN_EMPTY_STATES: Record<QuestStatus, { icon: string; title: string; subtitle: string }> = {
-  open: {
-    icon: '📜',
-    title: 'Nenhum pergaminho novo',
-    subtitle: 'A taverna está calma. Que tal afixar uma nova missão no quadro?',
-  },
-  in_progress: {
-    icon: '⚔️',
-    title: 'Nenhum herói na estrada',
-    subtitle: 'Aceite uma das missões abertas para começar sua jornada!',
-  },
-  resolved: {
-    icon: '🏆',
-    title: 'Nenhuma lenda concluída',
-    subtitle: 'Cumpra suas obrigações e tenha suas glórias eternizadas!',
-  },
-};
+const COLUMN_ICONS: Record<QuestStatus, string> = { open: '📜', in_progress: '⚔️', resolved: '🏆' };
 
 interface QuestColumnProps {
   status: QuestStatus;
@@ -64,6 +49,7 @@ export const QuestColumn = ({
   onOpenQuest,
   onFocusQuest,
 }: QuestColumnProps) => {
+  const { t } = useI18n();
   const [isDragOver, setIsDragOver] = useState(false);
 
   const handleDragOver = (e: DragEvent<HTMLElement>) => {
@@ -116,10 +102,10 @@ export const QuestColumn = ({
           </div>
         )}
         {!isLoading && quests.length === 0 && (
-          <div aria-label={`Coluna ${title} vazia`} className={classes.emptyState()}>
-            <span className={classes.emptyIcon()}>{COLUMN_EMPTY_STATES[status].icon}</span>
-            <h3 className={classes.emptyTitle()}>{COLUMN_EMPTY_STATES[status].title}</h3>
-            <p className={classes.emptySubtitle()}>{COLUMN_EMPTY_STATES[status].subtitle}</p>
+          <div aria-label={t.board.columnEmpty(title)} className={classes.emptyState()}>
+            <span className={classes.emptyIcon()}>{COLUMN_ICONS[status]}</span>
+            <h3 className={classes.emptyTitle()}>{t.board.empty[status].title}</h3>
+            <p className={classes.emptySubtitle()}>{t.board.empty[status].subtitle}</p>
           </div>
         )}
         {quests.map(quest => (
@@ -139,7 +125,7 @@ export const QuestColumn = ({
         ))}
         {hasNextPage && onLoadMore && (
           <button type="button" className="qb-load-more" disabled={isLoadingMore} onClick={() => onLoadMore(status)}>
-            {isLoadingMore ? 'Carregando…' : 'Carregar mais'}
+            {isLoadingMore ? t.common.loading : t.common.loadMore}
           </button>
         )}
       </div>
