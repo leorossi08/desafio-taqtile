@@ -35,6 +35,11 @@ interface QuestColumnProps {
   onMoveForward?: (quest: Quest) => void;
   onDropQuest?: (questId: string, targetStatus: QuestStatus) => void;
   isLoading?: boolean;
+  /** Real total from the server (the column only holds the loaded pages). */
+  count?: number;
+  hasNextPage?: boolean;
+  isLoadingMore?: boolean;
+  onLoadMore?: (status: QuestStatus) => void;
 }
 
 export const QuestColumn = ({
@@ -50,6 +55,10 @@ export const QuestColumn = ({
   onMoveForward,
   onDropQuest,
   isLoading = false,
+  count,
+  hasNextPage = false,
+  isLoadingMore = false,
+  onLoadMore,
 }: QuestColumnProps) => {
   const [isDragOver, setIsDragOver] = useState(false);
 
@@ -92,7 +101,7 @@ export const QuestColumn = ({
           <h2 className={classes.title()}>{title}</h2>
           <span className={classes.subtitle()}>{subtitle}</span>
         </div>
-        <span className={classes.countBadge()}>{quests.length}</span>
+        <span className={classes.countBadge()}>{count ?? quests.length}</span>
       </div>
 
       <div className={classes.body()}>
@@ -122,6 +131,11 @@ export const QuestColumn = ({
             onMoveForward={status !== 'resolved' ? onMoveForward : undefined}
           />
         ))}
+        {hasNextPage && onLoadMore && (
+          <button type="button" className="qb-load-more" disabled={isLoadingMore} onClick={() => onLoadMore(status)}>
+            {isLoadingMore ? 'Carregando…' : 'Carregar mais'}
+          </button>
+        )}
       </div>
     </section>
   );

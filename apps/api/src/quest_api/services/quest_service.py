@@ -1,8 +1,8 @@
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import and_, desc, func, select
+from sqlalchemy import and_, asc, case, desc, func, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -13,8 +13,10 @@ from quest_api.schemas.quests import (
     QUEST_DIFFICULTIES,
     QUEST_STATUSES,
     CreateQuestRequest,
+    DueFilter,
     QuestDifficulty,
     QuestResponse,
+    QuestSortBy,
     QuestStatus,
     UpdateQuestRequest,
 )
@@ -103,8 +105,36 @@ def _build_quests_conditions(
     status: QuestStatus | None = None,
     search: str | None = None,
     tag: str | None = None,
+    difficulties: list[QuestDifficulty] | None = None,
+    due_filter: DueFilter = "all",
+    due_from: datetime | None = None,
+    due_to: datetime | None = None,
+    trashed: bool = False,
 ):
-    conditions = [Quest.player_id == player_id, Quest.deleted_at.is_(None)]
+    conditions = [
+        Quest.player_id == player_id,
+        Quest.deleted_at.is_not(None) if trashed else Quest.deleted_at.is_(None),
+    ]
+    if difficulties:
+        conditions.append(Quest.difficulty.in_(difficulties))
+    now = datetime.now(UTC)
+    if due_filter == "overdue":
+        conditions.extend([Quest.due_date.is_not(None), Quest.due_date < now, Quest.status != "resolved"])
+    elif due_filter == "due_week":
+        conditions.extend(
+            [
+                Quest.due_date.is_not(None),
+                Quest.due_date >= now,
+                Quest.due_date <= now + timedelta(days=7),
+                Quest.status != "resolved",
+            ]
+        )
+    elif due_filter == "no_due_date":
+        conditions.append(Quest.due_date.is_(None))
+    if due_from is not None:
+        conditions.append(Quest.due_date >= due_from)
+    if due_to is not None:
+        conditions.append(Quest.due_date <= due_to)
     if status is not None:
         conditions.append(Quest.status == status)
     if search and search.strip():
@@ -121,6 +151,30 @@ def _build_quests_conditions(
     return and_(*conditions)
 
 
+def _xp_expression():
+    return case(
+        (Quest.difficulty == "easy", XP_REWARD_BY_DIFFICULTY["easy"]),
+        (Quest.difficulty == "normal", XP_REWARD_BY_DIFFICULTY["normal"]),
+        (Quest.difficulty == "high", XP_REWARD_BY_DIFFICULTY["high"]),
+        else_=0,
+    )
+
+
+def _order_by(sort_by: QuestSortBy, *, trashed: bool = False) -> list:
+    if trashed:
+        return [desc(Quest.deleted_at), desc(Quest.id)]
+    tie_breakers = [desc(Quest.created_at), desc(Quest.id)]
+    if sort_by == "xp_desc":
+        return [desc(_xp_expression()), *tie_breakers]
+    if sort_by == "xp_asc":
+        return [asc(_xp_expression()), *tie_breakers]
+    if sort_by == "due_asc":
+        return [asc(Quest.due_date).nulls_last(), *tie_breakers]
+    if sort_by == "due_desc":
+        return [desc(Quest.due_date).nulls_last(), *tie_breakers]
+    return tie_breakers
+
+
 async def list_quests(
     db: AsyncSession,
     *,
@@ -128,11 +182,27 @@ async def list_quests(
     status: QuestStatus | None = None,
     search: str | None = None,
     tag: str | None = None,
+    difficulties: list[QuestDifficulty] | None = None,
+    due_filter: DueFilter = "all",
+    due_from: datetime | None = None,
+    due_to: datetime | None = None,
+    sort_by: QuestSortBy = "created_desc",
     limit: int = 10,
     offset: int = 0,
+    trashed: bool = False,
 ) -> PaginatedResponse[QuestResponse]:
     effective_limit = min(max(limit, 1), MAX_PAGE_SIZE)
-    where_clause = _build_quests_conditions(player_id=player_id, status=status, search=search, tag=tag)
+    where_clause = _build_quests_conditions(
+        player_id=player_id,
+        status=status,
+        search=search,
+        tag=tag,
+        difficulties=difficulties,
+        due_filter=due_filter,
+        due_from=due_from,
+        due_to=due_to,
+        trashed=trashed,
+    )
 
     count_stmt = select(func.count()).select_from(Quest).where(where_clause)
     total_items = (await db.execute(count_stmt)).scalar_one()
@@ -140,7 +210,7 @@ async def list_quests(
     list_stmt = (
         select(Quest)
         .where(where_clause)
-        .order_by(desc(Quest.created_at), desc(Quest.id))
+        .order_by(*_order_by(sort_by, trashed=trashed))
         .limit(effective_limit)
         .offset(offset)
     )
@@ -247,4 +317,32 @@ async def delete_quest(db: AsyncSession, *, player_id: str, quest_id: str) -> No
         raise NotFoundError(*QuestErrors.NOT_FOUND)
 
     quest.deleted_at = datetime.now(UTC)
+    await db.commit()
+
+
+async def _get_trashed_quest(db: AsyncSession, *, player_id: str, quest_id: str) -> Quest:
+    stmt = select(Quest).where(
+        Quest.external_id == quest_id,
+        Quest.player_id == player_id,
+        Quest.deleted_at.is_not(None),
+    )
+    quest = (await db.execute(stmt)).scalar_one_or_none()
+    if quest is None:
+        raise NotFoundError(*QuestErrors.NOT_FOUND)
+    return quest
+
+
+async def restore_quest(db: AsyncSession, *, player_id: str, quest_id: str) -> QuestResponse:
+    quest = await _get_trashed_quest(db, player_id=player_id, quest_id=quest_id)
+    quest.deleted_at = None
+    quest.updated_at = datetime.now(UTC)
+    await db.commit()
+    await db.refresh(quest)
+    tags = (await _fetch_tags_for_quests(db, [quest.external_id])).get(quest.external_id, [])
+    return to_quest_response(quest, tags)
+
+
+async def permanently_delete_quest(db: AsyncSession, *, player_id: str, quest_id: str) -> None:
+    quest = await _get_trashed_quest(db, player_id=player_id, quest_id=quest_id)
+    await db.delete(quest)
     await db.commit()

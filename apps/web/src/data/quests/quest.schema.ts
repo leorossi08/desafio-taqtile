@@ -1,4 +1,4 @@
-import type { Paginated, PageInfo, Quest } from '@domain/model/quest.model';
+import type { PageInfo, Paginated, PlayerProgress, Quest } from '@domain/model/quest.model';
 import { type ZodType, z } from 'zod';
 
 export const questStatusSchema = z.enum(['open', 'in_progress', 'resolved']);
@@ -28,3 +28,12 @@ export const paginatedQuestSchema = z.object({
   count: z.number(),
   pageInfo: pageInfoSchema,
 }) satisfies ZodType<Paginated<Quest>>;
+
+export const playerProgressSchema = z.object({
+  totalXp: z.number(),
+  level: z.number(),
+  currentLevelXp: z.number(),
+  progressPercent: z.number(),
+  countsByStatus: z.object({ open: z.number(), inProgress: z.number(), resolved: z.number() }),
+  overdueCount: z.number(),
+}) satisfies ZodType<PlayerProgress>;

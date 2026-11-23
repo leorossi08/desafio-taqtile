@@ -32,17 +32,40 @@ test.describe('Quest Board - Critical Progression Flow', () => {
       });
     });
 
+    await page.route('**/api/v1/player/progress', async route => {
+      const resolved = questsStore.filter(q => q.status === 'resolved');
+      const totalXp = resolved.reduce((sum, q) => sum + q.xpReward, 0);
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          totalXp,
+          level: Math.floor(totalXp / 100) + 1,
+          currentLevelXp: totalXp % 100,
+          progressPercent: totalXp % 100,
+          countsByStatus: {
+            open: questsStore.filter(q => q.status === 'open').length,
+            inProgress: questsStore.filter(q => q.status === 'in_progress').length,
+            resolved: resolved.length,
+          },
+          overdueCount: 0,
+        }),
+      });
+    });
+
     await page.route('**/api/v1/quests**', async route => {
       const method = route.request().method();
       const url = new URL(route.request().url());
 
       if (method === 'GET' && !url.pathname.match(/\/quests\/[^/]+$/)) {
+        const statusFilter = url.searchParams.get('status');
+        const nodes = statusFilter ? questsStore.filter(q => q.status === statusFilter) : questsStore;
         await route.fulfill({
           status: 200,
           contentType: 'application/json',
           body: JSON.stringify({
-            nodes: questsStore,
-            count: questsStore.length,
+            nodes,
+            count: nodes.length,
             pageInfo: {
               limit: 50,
               offset: 0,

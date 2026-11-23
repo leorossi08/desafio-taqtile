@@ -4,10 +4,21 @@ import { Col, Grid } from '@atomic/obj.grid';
 import { PlayerProfileModal } from '@components/auth/player-profile-modal.component';
 import { useOptionalAuth } from '@core/auth/auth.context';
 import { useTheme } from '@core/theme/use-theme';
-import type { Quest, QuestDifficulty, QuestInput, QuestStatus, UpdateQuestInput } from '@domain/model/quest.model';
+import { useToast } from '@core/toast/toast.context';
+import type {
+  DueFilter,
+  Quest,
+  QuestDifficulty,
+  QuestInput,
+  QuestSortBy,
+  QuestStatus,
+  UpdateQuestInput,
+} from '@domain/model/quest.model';
+import { usePlayerProgress } from '@domain/player/use-player-progress.use-case';
 import { useCreateQuest } from '@domain/quests/use-create-quest.use-case';
 import { useDeleteQuest } from '@domain/quests/use-delete-quest.use-case';
-import { useListQuests } from '@domain/quests/use-list-quests.use-case';
+import { useQuestBoardColumns } from '@domain/quests/use-quest-board-columns.use-case';
+import { useRestoreQuest } from '@domain/quests/use-restore-quest.use-case';
 import { useUpdateQuest } from '@domain/quests/use-update-quest.use-case';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CreateQuestModal } from './create-quest-modal.component';
@@ -23,10 +34,10 @@ import {
   PREVIOUS_STATUS,
   QUEST_STATUS_COLUMNS,
   STATUS_COLUMN_TITLE,
-  calculatePlayerProgress,
-  sortQuestsByXp,
-  type XpSortOrder,
+  progressFromTotalXp,
+  questXpDelta,
 } from './quest-presentation';
+import { QuestTrashDrawer } from './quest-trash-drawer.component';
 
 const QuestBoardPage = () => {
   const auth = useOptionalAuth();
@@ -36,7 +47,9 @@ const QuestBoardPage = () => {
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [selectedDifficulties, setSelectedDifficulties] = useState<QuestDifficulty[]>([]);
   const [selectedTag, setSelectedTag] = useState<string>('');
-  const [xpSort, setXpSort] = useState<XpSortOrder>('default');
+  const [sortBy, setSortBy] = useState<QuestSortBy>('created_desc');
+  const [dueFilter, setDueFilter] = useState<DueFilter>('all');
+  const [isTrashOpen, setIsTrashOpen] = useState(false);
   const [liveAnnouncement, setLiveAnnouncement] = useState('');
 
   const handleDifficultyToggle = (diff: QuestDifficulty) => {
@@ -50,7 +63,16 @@ const QuestBoardPage = () => {
     return () => clearTimeout(timer);
   }, [searchTerm]);
 
-  const { quests, isLoading, error, refetch } = useListQuests({ search: debouncedSearch });
+  const { columns, isLoading, error, refetch, loadMore } = useQuestBoardColumns({
+    search: debouncedSearch,
+    difficulties: selectedDifficulties,
+    tag: selectedTag || undefined,
+    dueFilter,
+    sortBy,
+  });
+  const { progress, refetch: refetchProgress } = usePlayerProgress();
+  const { showToast } = useToast();
+  const { restoreQuest } = useRestoreQuest();
   const { createQuest, isLoading: isCreating, error: createError } = useCreateQuest();
   const { updateQuest, isLoading: isUpdating, error: updateError } = useUpdateQuest();
   const { deleteQuest, isLoading: isDeleting, error: deleteError } = useDeleteQuest();
@@ -59,32 +81,55 @@ const QuestBoardPage = () => {
   const [clonedQuest, setClonedQuest] = useState<Quest | null>(null);
   const [editingQuest, setEditingQuest] = useState<Quest | null>(null);
   const [deletingQuest, setDeletingQuest] = useState<Quest | null>(null);
-  const [statusOverrides, setStatusOverrides] = useState<Record<string, QuestStatus>>({});
+  interface PendingMove {
+    from: QuestStatus;
+    to: QuestStatus;
+    xpReward: number;
+  }
+  const [moves, setMoves] = useState<Record<string, PendingMove>>({});
+  const allLoadedQuests = useMemo(
+    () => [...columns.open.quests, ...columns.in_progress.quests, ...columns.resolved.quests],
+    [columns],
+  );
   // Only the first load replaces the board with a spinner; refetches keep the current columns on screen.
-  const isInitialLoading = isLoading && quests.length === 0;
+  const isInitialLoading = isLoading && allLoadedQuests.length === 0;
 
-  const effectiveStatus = useCallback(
-    (quest: Quest): QuestStatus => statusOverrides[quest.id] ?? quest.status,
-    [statusOverrides],
-  );
+  const effectiveStatus = useCallback((quest: Quest): QuestStatus => moves[quest.id]?.to ?? quest.status, [moves]);
 
-  const effectiveQuests = useMemo(
-    () => quests.map(quest => ({ ...quest, status: effectiveStatus(quest) })),
-    [quests, effectiveStatus],
-  );
-  const { level: playerLevel } = useMemo(() => calculatePlayerProgress(effectiveQuests), [effectiveQuests]);
+  const refetchAll = useCallback(async () => {
+    await Promise.all([refetch(), refetchProgress()]);
+  }, [refetch, refetchProgress]);
+
+  // The HUD comes from the server (all quests, not only the loaded pages); in-flight moves add an optimistic delta.
+  const displayProgress = useMemo(() => {
+    if (!progress) {
+      return null;
+    }
+    const delta = Object.values(moves).reduce((sum, m) => sum + questXpDelta(m.from, m.to, m.xpReward), 0);
+    return progressFromTotalXp(progress.totalXp + delta);
+  }, [progress, moves]);
+  const playerLevel = displayProgress?.level ?? null;
   const [levelUpData, setLevelUpData] = useState<number | null>(null);
   const prevLevelRef = useRef<number | null>(null);
 
   useEffect(() => {
+    if (playerLevel === null) {
+      return;
+    }
     if (prevLevelRef.current !== null && playerLevel > prevLevelRef.current) {
       setLevelUpData(playerLevel);
     }
     prevLevelRef.current = playerLevel;
   }, [playerLevel]);
 
+  const clearMove = (questId: string) =>
+    setMoves(prev => {
+      const { [questId]: _removed, ...rest } = prev;
+      return rest;
+    });
+
   const moveQuestOptimistically = async (questId: string, targetStatus: QuestStatus) => {
-    const quest = quests.find(q => q.id === questId);
+    const quest = allLoadedQuests.find(q => q.id === questId);
     if (!quest) {
       return;
     }
@@ -94,22 +139,26 @@ const QuestBoardPage = () => {
     }
 
     setBoardActionError(null);
-    setStatusOverrides(prev => ({ ...prev, [questId]: targetStatus }));
+    setMoves(prev => ({ ...prev, [questId]: { from: quest.status, to: targetStatus, xpReward: quest.xpReward } }));
+
+    const rollback = () => {
+      clearMove(questId);
+      setBoardActionError('Falha ao mover a missão. A posição foi revertida.');
+      setLiveAnnouncement('Falha ao mover a missão. A posição foi revertida.');
+    };
 
     try {
       const updated = await updateQuest(questId, { status: targetStatus });
       if (!updated) {
-        setStatusOverrides(prev => ({ ...prev, [questId]: previousStatus }));
-        setBoardActionError('Falha ao mover a missão. A posição foi revertida.');
-        setLiveAnnouncement('Falha ao mover a missão. A posição foi revertida.');
+        rollback();
       } else {
         setLiveAnnouncement(`Missão "${quest.title}" movida para ${STATUS_COLUMN_TITLE[targetStatus]}.`);
-        refetch();
+        // Keep the optimistic position until the server state (columns + progress) has caught up.
+        await refetchAll();
+        clearMove(questId);
       }
     } catch {
-      setStatusOverrides(prev => ({ ...prev, [questId]: previousStatus }));
-      setBoardActionError('Falha ao mover a missão. A posição foi revertida.');
-      setLiveAnnouncement('Falha ao mover a missão. A posição foi revertida.');
+      rollback();
     }
   };
 
@@ -141,41 +190,47 @@ const QuestBoardPage = () => {
     await moveQuestOptimistically(questId, targetStatus);
   };
 
-  const availableTags = useMemo(() => {
-    const set = new Set<string>();
-    for (const q of quests) {
-      for (const t of q.tags ?? []) {
-        set.add(t);
+  // Tags are remembered across filter changes so selecting one doesn't collapse the selector to a single option.
+  const [knownTags, setKnownTags] = useState<string[]>([]);
+  useEffect(() => {
+    setKnownTags(prev => {
+      const set = new Set(prev);
+      for (const quest of allLoadedQuests) {
+        for (const tag of quest.tags ?? []) {
+          set.add(tag);
+        }
       }
-    }
-    return Array.from(set).sort();
-  }, [quests]);
-
-  const columns = useMemo(() => {
-    let filteredQuests =
-      selectedDifficulties.length === 0
-        ? quests
-        : quests.filter(quest => selectedDifficulties.includes(quest.difficulty));
-
-    if (selectedTag) {
-      filteredQuests = filteredQuests.filter(quest => quest.tags?.includes(selectedTag));
-    }
-
-    return QUEST_STATUS_COLUMNS.map(column => {
-      const columnQuests = filteredQuests.filter(quest => effectiveStatus(quest) === column.status);
-      return {
-        ...column,
-        quests: sortQuestsByXp(columnQuests, xpSort),
-      };
+      return set.size === prev.length ? prev : Array.from(set).sort();
     });
-  }, [quests, selectedDifficulties, selectedTag, effectiveStatus, xpSort]);
+  }, [allLoadedQuests]);
+  const availableTags = knownTags;
+
+  const displayColumns = useMemo(
+    () =>
+      QUEST_STATUS_COLUMNS.map(column => {
+        const server = columns[column.status];
+        const own = server.quests.filter(quest => effectiveStatus(quest) === column.status);
+        const movedIn = allLoadedQuests
+          .filter(quest => quest.status !== column.status && effectiveStatus(quest) === column.status)
+          .map(quest => ({ ...quest, status: column.status }));
+        const movedOut = server.quests.length - own.length;
+        return {
+          ...column,
+          quests: [...movedIn, ...own.map(quest => ({ ...quest, status: column.status }))],
+          count: Math.max(0, server.count - movedOut + movedIn.length),
+          hasNextPage: server.hasNextPage,
+          isLoadingMore: server.isLoadingMore,
+        };
+      }),
+    [columns, allLoadedQuests, effectiveStatus],
+  );
 
   const handleCreateQuest = async (input: QuestInput) => {
     const created = await createQuest(input);
     if (created) {
       setIsCreateModalOpen(false);
       setClonedQuest(null);
-      refetch();
+      void refetchAll();
     }
     return Boolean(created);
   };
@@ -194,16 +249,32 @@ const QuestBoardPage = () => {
     const updated = await updateQuest(id, input);
     if (updated) {
       setEditingQuest(null);
-      refetch();
+      void refetchAll();
     }
     return Boolean(updated);
   };
 
+  const handleUndoDelete = async (questId: string) => {
+    const restored = await restoreQuest(questId);
+    if (restored) {
+      void refetchAll();
+      setLiveAnnouncement('Missão restaurada.');
+    } else {
+      setBoardActionError('Não foi possível desfazer a exclusão.');
+    }
+  };
+
   const handleDeleteQuest = async (id: string) => {
+    const title = deletingQuest?.title ?? 'Missão';
     const success = await deleteQuest(id);
     if (success) {
       setDeletingQuest(null);
-      refetch();
+      void refetchAll();
+      showToast({
+        message: `"${title}" foi enviada ao cemitério.`,
+        actionLabel: 'Desfazer',
+        onAction: () => void handleUndoDelete(id),
+      });
     }
     return success;
   };
@@ -219,8 +290,11 @@ const QuestBoardPage = () => {
           onSearchChange={setSearchTerm}
           selectedDifficulties={selectedDifficulties}
           onDifficultyToggle={handleDifficultyToggle}
-          xpSort={xpSort}
-          onXpSortChange={setXpSort}
+          sortBy={sortBy}
+          onSortChange={setSortBy}
+          dueFilter={dueFilter}
+          onDueFilterChange={setDueFilter}
+          onTrashClick={() => setIsTrashOpen(true)}
           availableTags={availableTags}
           selectedTag={selectedTag}
           onTagChange={setSelectedTag}
@@ -231,7 +305,7 @@ const QuestBoardPage = () => {
 
       <Col sm={12} className={classes.section()}>
         <QuestPlayerHud
-          quests={effectiveQuests}
+          progress={displayProgress}
           player={auth?.player}
           onEditProfile={auth?.player ? () => setIsProfileModalOpen(true) : undefined}
           onLogout={auth?.player ? () => void auth.logout() : undefined}
@@ -270,7 +344,7 @@ const QuestBoardPage = () => {
       {!isLoading && error && (
         <Col sm={12} className={classes.errorState()}>
           <Body role="alert">{error.message}</Body>
-          <Button variant="secondary" onClick={refetch} className={classes.retryButton()}>
+          <Button variant="secondary" onClick={() => void refetchAll()} className={classes.retryButton()}>
             Tentar de novo
           </Button>
         </Col>
@@ -279,7 +353,7 @@ const QuestBoardPage = () => {
       {!isInitialLoading && !error && (
         <Col sm={12}>
           <div className={classes.columnsGrid()}>
-            {columns.map(column => (
+            {displayColumns.map(column => (
               <QuestColumn
                 key={column.status}
                 status={column.status}
@@ -294,6 +368,10 @@ const QuestBoardPage = () => {
                 onMoveForward={handleMoveForward}
                 onDropQuest={handleDropQuest}
                 isLoading={isLoading}
+                count={column.count}
+                hasNextPage={column.hasNextPage}
+                isLoadingMore={column.isLoadingMore}
+                onLoadMore={status => void loadMore(status)}
               />
             ))}
           </div>
@@ -316,6 +394,8 @@ const QuestBoardPage = () => {
                 title: `${clonedQuest.title} (Cópia)`,
                 description: clonedQuest.description,
                 difficulty: clonedQuest.difficulty,
+                tags: clonedQuest.tags,
+                dueDate: clonedQuest.dueDate,
               }
             : null
         }
@@ -337,6 +417,12 @@ const QuestBoardPage = () => {
         onConfirm={handleDeleteQuest}
         isLoading={isDeleting}
         errorMessage={deleteError?.message}
+      />
+
+      <QuestTrashDrawer
+        opened={isTrashOpen}
+        onClose={() => setIsTrashOpen(false)}
+        onRestored={() => void refetchAll()}
       />
 
       {levelUpData !== null && (

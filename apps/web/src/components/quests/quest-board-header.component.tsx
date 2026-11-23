@@ -3,10 +3,10 @@ import { FaIcon } from '@atomic/atm.fa-icon';
 import { TextInput } from '@atomic/atm.text-input';
 import { H1 } from '@atomic/atm.typography';
 import { Col, Row } from '@atomic/obj.grid';
-import type { QuestDifficulty } from '@domain/model/quest.model';
-import { RiMoonLine, RiSunLine } from 'react-icons/ri';
+import type { DueFilter, QuestDifficulty, QuestSortBy } from '@domain/model/quest.model';
+import { RiDeleteBinLine, RiMoonLine, RiSunLine } from 'react-icons/ri';
 import { style } from './quest-board-header.component.style';
-import { QUEST_DIFFICULTY_LABEL, type XpSortOrder } from './quest-presentation';
+import { DUE_FILTER_OPTIONS, QUEST_DIFFICULTY_LABEL, SORT_OPTIONS } from './quest-presentation';
 
 interface QuestBoardHeaderProps {
   onCreateClick: () => void;
@@ -14,8 +14,11 @@ interface QuestBoardHeaderProps {
   onSearchChange?: (value: string) => void;
   selectedDifficulties?: QuestDifficulty[];
   onDifficultyToggle?: (difficulty: QuestDifficulty) => void;
-  xpSort?: XpSortOrder;
-  onXpSortChange?: (sort: XpSortOrder) => void;
+  sortBy?: QuestSortBy;
+  onSortChange?: (sort: QuestSortBy) => void;
+  dueFilter?: DueFilter;
+  onDueFilterChange?: (filter: DueFilter) => void;
+  onTrashClick?: () => void;
   availableTags?: string[];
   selectedTag?: string;
   onTagChange?: (tag: string) => void;
@@ -29,8 +32,11 @@ export const QuestBoardHeader = ({
   onSearchChange,
   selectedDifficulties = [],
   onDifficultyToggle,
-  xpSort = 'default',
-  onXpSortChange,
+  sortBy = 'created_desc',
+  onSortChange,
+  dueFilter = 'all',
+  onDueFilterChange,
+  onTrashClick,
   availableTags = [],
   selectedTag = '',
   onTagChange,
@@ -63,20 +69,41 @@ export const QuestBoardHeader = ({
               })}
             </div>
           )}
-          {onXpSortChange && (
+          {onDueFilterChange && (
             <div className={classes.filterGroup()}>
-              <label htmlFor="xp-sort-select" className={classes.filterLabel()}>
-                XP:
+              <label htmlFor="due-filter-select" className={classes.filterLabel()}>
+                Prazo:
               </label>
               <select
-                id="xp-sort-select"
-                aria-label="Ordenar por XP"
-                value={xpSort}
-                onChange={e => onXpSortChange(e.target.value as XpSortOrder)}
+                id="due-filter-select"
+                aria-label="Filtrar por prazo"
+                value={dueFilter}
+                onChange={e => onDueFilterChange(e.target.value as DueFilter)}
                 className={classes.filterSelect()}>
-                <option value="default">Padrão</option>
-                <option value="desc">Maior XP primeiro</option>
-                <option value="asc">Menor XP primeiro</option>
+                {DUE_FILTER_OPTIONS.map(option => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+          {onSortChange && (
+            <div className={classes.filterGroup()}>
+              <label htmlFor="sort-select" className={classes.filterLabel()}>
+                Ordem:
+              </label>
+              <select
+                id="sort-select"
+                aria-label="Ordenar missões"
+                value={sortBy}
+                onChange={e => onSortChange(e.target.value as QuestSortBy)}
+                className={classes.filterSelect()}>
+                {SORT_OPTIONS.map(option => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
               </select>
             </div>
           )}
@@ -112,6 +139,12 @@ export const QuestBoardHeader = ({
               aria-label="Buscar missões por título"
             />
           </div>
+        )}
+        {onTrashClick && (
+          <button type="button" onClick={onTrashClick} className="qb-header-button">
+            <RiDeleteBinLine aria-hidden="true" />
+            Cemitério
+          </button>
         )}
         {onToggleTheme && (
           <button

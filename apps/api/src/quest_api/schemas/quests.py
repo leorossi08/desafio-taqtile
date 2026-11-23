@@ -12,6 +12,8 @@ QUEST_DIFFICULTIES = ("easy", "normal", "high")
 
 QuestStatus = Literal["open", "in_progress", "resolved"]
 QuestDifficulty = Literal["easy", "normal", "high"]
+DueFilter = Literal["all", "overdue", "due_week", "no_due_date"]
+QuestSortBy = Literal["created_desc", "xp_desc", "xp_asc", "due_asc", "due_desc"]
 
 
 def _clean_tags(value: object) -> object:
@@ -85,3 +87,18 @@ class UpdateQuestRequest(CamelModel):
             if non_nullable in self.model_fields_set and getattr(self, non_nullable) is None:
                 raise ValueError(f"{non_nullable} não pode ser nulo.")
         return self
+
+
+class CountsByStatus(CamelModel):
+    open: int = 0
+    in_progress: int = 0
+    resolved: int = 0
+
+
+class PlayerProgressResponse(CamelModel):
+    total_xp: int
+    level: int
+    current_level_xp: int
+    progress_percent: int
+    counts_by_status: CountsByStatus
+    overdue_count: int

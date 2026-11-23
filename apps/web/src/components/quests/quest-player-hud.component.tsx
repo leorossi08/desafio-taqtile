@@ -1,19 +1,18 @@
 import { PlayerAvatarIcon } from '@components/auth/avatar-icons';
 import type { Player } from '@domain/model/player.model';
-import type { Quest } from '@domain/model/quest.model';
 import { RiEditLine, RiLogoutBoxRLine } from 'react-icons/ri';
 import { style } from './quest-player-hud.component.style';
-import { calculatePlayerProgress, getLevelTitle } from './quest-presentation';
+import { getLevelTitle, progressFromTotalXp } from './quest-presentation';
 
 interface QuestPlayerHudProps {
-  quests?: Quest[];
+  progress?: { level: number; currentLevelXp: number; progressPercent: number } | null;
   player?: Player | null;
   onEditProfile?: () => void;
   onLogout?: () => void;
 }
 
-export const QuestPlayerHud = ({ quests = [], player, onEditProfile, onLogout }: QuestPlayerHudProps) => {
-  const { level, currentLevelXp, progressPercent } = calculatePlayerProgress(quests);
+export const QuestPlayerHud = ({ progress, player, onEditProfile, onLogout }: QuestPlayerHudProps) => {
+  const { level, currentLevelXp, progressPercent } = progress ?? progressFromTotalXp(0);
   const title = getLevelTitle(level);
   const classes = style();
 

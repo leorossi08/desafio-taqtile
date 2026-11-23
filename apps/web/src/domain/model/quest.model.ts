@@ -42,3 +42,15 @@ export interface Paginated<T> {
   count: number;
   pageInfo: PageInfo;
 }
+
+export type DueFilter = 'all' | 'overdue' | 'due_week' | 'no_due_date';
+export type QuestSortBy = 'created_desc' | 'xp_desc' | 'xp_asc' | 'due_asc' | 'due_desc';
+
+export interface PlayerProgress {
+  totalXp: number;
+  level: number;
+  currentLevelXp: number;
+  progressPercent: number;
+  countsByStatus: Record<'open' | 'inProgress' | 'resolved', number>;
+  overdueCount: number;
+}

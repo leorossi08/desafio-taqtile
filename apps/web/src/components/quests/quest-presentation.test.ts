@@ -3,7 +3,8 @@ import {
   QUEST_DIFFICULTY_LABEL,
   brDateToIsoEndOfDay,
   brDateToNativeDateValue,
-  calculatePlayerProgress,
+  progressFromTotalXp,
+  questXpDelta,
   formatDateInputMask,
   formatQuestAge,
   formatQuestDueDate,
@@ -11,7 +12,6 @@ import {
   isQuestOverdue,
   isoToBrDate,
   nativeDateValueToBrDate,
-  sortQuestsByXp,
 } from './quest-presentation';
 
 describe('quest-presentation', () => {
@@ -29,65 +29,36 @@ describe('quest-presentation', () => {
     expect(formatQuestAge(oneHourAgo)).toBe('Aberta há cerca de 1 hora');
   });
 
-  describe('calculatePlayerProgress', () => {
-    it('returns level 1 and 0 XP when there are no resolved quests', () => {
-      const result = calculatePlayerProgress([
-        { status: 'open', xpReward: 25 },
-        { status: 'in_progress', xpReward: 50 },
-      ]);
-
-      expect(result).toEqual({
-        totalXp: 0,
-        level: 1,
-        currentLevelXp: 0,
-        progressPercent: 0,
-      });
+  describe('progressFromTotalXp', () => {
+    it('returns level 1 and 0 XP for no experience', () => {
+      expect(progressFromTotalXp(0)).toEqual({ totalXp: 0, level: 1, currentLevelXp: 0, progressPercent: 0 });
     });
 
-    it('sums XP of resolved quests and computes current level progress', () => {
-      const result = calculatePlayerProgress([
-        { status: 'resolved', xpReward: 25 },
-        { status: 'resolved', xpReward: 50 },
-        { status: 'in_progress', xpReward: 10 },
-      ]);
-
-      expect(result).toEqual({
-        totalXp: 75,
-        level: 1,
-        currentLevelXp: 75,
-        progressPercent: 75,
-      });
+    it('computes the progress inside the current level', () => {
+      expect(progressFromTotalXp(75)).toEqual({ totalXp: 75, level: 1, currentLevelXp: 75, progressPercent: 75 });
     });
 
     it('increments level every 100 XP', () => {
-      const result = calculatePlayerProgress([
-        { status: 'resolved', xpReward: 50 },
-        { status: 'resolved', xpReward: 50 },
-        { status: 'resolved', xpReward: 25 },
-      ]);
+      expect(progressFromTotalXp(125)).toEqual({ totalXp: 125, level: 2, currentLevelXp: 25, progressPercent: 25 });
+    });
 
-      expect(result).toEqual({
-        totalXp: 125,
-        level: 2,
-        currentLevelXp: 25,
-        progressPercent: 25,
-      });
+    it('never goes negative', () => {
+      expect(progressFromTotalXp(-30).totalXp).toBe(0);
     });
   });
 
-  describe('sortQuestsByXp', () => {
-    const list = [{ xpReward: 10 }, { xpReward: 50 }, { xpReward: 25 }];
-
-    it('returns original list for default order', () => {
-      expect(sortQuestsByXp(list, 'default')).toEqual(list);
+  describe('questXpDelta', () => {
+    it('adds XP when a quest becomes resolved', () => {
+      expect(questXpDelta('in_progress', 'resolved', 50)).toBe(50);
     });
 
-    it('sorts descending by xpReward for desc order', () => {
-      expect(sortQuestsByXp(list, 'desc')).toEqual([{ xpReward: 50 }, { xpReward: 25 }, { xpReward: 10 }]);
+    it('removes XP when a resolved quest is reopened', () => {
+      expect(questXpDelta('resolved', 'in_progress', 50)).toBe(-50);
     });
 
-    it('sorts ascending by xpReward for asc order', () => {
-      expect(sortQuestsByXp(list, 'asc')).toEqual([{ xpReward: 10 }, { xpReward: 25 }, { xpReward: 50 }]);
+    it('is zero for moves that do not touch the resolved column', () => {
+      expect(questXpDelta('open', 'in_progress', 50)).toBe(0);
+      expect(questXpDelta('open', 'open', 50)).toBe(0);
     });
   });
 

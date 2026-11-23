@@ -1,4 +1,4 @@
-import type { QuestDifficulty, QuestStatus } from '@domain/model/quest.model';
+import type { DueFilter, QuestDifficulty, QuestSortBy, QuestStatus } from '@domain/model/quest.model';
 import { formatDistanceToNow } from 'date-fns';
 import { ptBR } from 'date-fns/locale/pt-BR';
 
@@ -51,22 +51,43 @@ export function formatQuestDueDate(dueDate: string): string {
   return `Prazo: ${date.toLocaleDateString('pt-BR', { timeZone: 'UTC' })}`;
 }
 
-export function calculatePlayerProgress(quests: Array<{ status: QuestStatus; xpReward: number }>) {
-  const totalXp = quests.filter(q => q.status === 'resolved').reduce((sum, q) => sum + q.xpReward, 0);
+export const XP_PER_LEVEL = 100;
 
-  const level = Math.floor(totalXp / 100) + 1;
-  const currentLevelXp = totalXp % 100;
-  const progressPercent = currentLevelXp;
+export function questXpDelta(serverStatus: QuestStatus, effectiveStatus: QuestStatus, xpReward: number): number {
+  if (serverStatus === effectiveStatus) {
+    return 0;
+  }
+  if (effectiveStatus === 'resolved') {
+    return xpReward;
+  }
+  return serverStatus === 'resolved' ? -xpReward : 0;
+}
 
+export function progressFromTotalXp(totalXp: number) {
+  const safeXp = Math.max(0, totalXp);
+  const currentLevelXp = safeXp % XP_PER_LEVEL;
   return {
-    totalXp,
-    level,
+    totalXp: safeXp,
+    level: Math.floor(safeXp / XP_PER_LEVEL) + 1,
     currentLevelXp,
-    progressPercent,
+    progressPercent: Math.floor((currentLevelXp * 100) / XP_PER_LEVEL),
   };
 }
 
-export type XpSortOrder = 'default' | 'desc' | 'asc';
+export const DUE_FILTER_OPTIONS: Array<{ value: DueFilter; label: string }> = [
+  { value: 'all', label: 'Todos os prazos' },
+  { value: 'overdue', label: 'Atrasadas' },
+  { value: 'due_week', label: 'Vence em 7 dias' },
+  { value: 'no_due_date', label: 'Sem prazo' },
+];
+
+export const SORT_OPTIONS: Array<{ value: QuestSortBy; label: string }> = [
+  { value: 'created_desc', label: 'Mais recentes' },
+  { value: 'xp_desc', label: 'Maior XP primeiro' },
+  { value: 'xp_asc', label: 'Menor XP primeiro' },
+  { value: 'due_asc', label: 'Prazo mais próximo' },
+  { value: 'due_desc', label: 'Prazo mais distante' },
+];
 
 export function getLevelTitle(level: number): string {
   if (level >= 5) {
@@ -82,16 +103,6 @@ export function getLevelTitle(level: number): string {
     return 'Aventureiro';
   }
   return 'Recruta';
-}
-
-export function sortQuestsByXp<T extends { xpReward: number }>(quests: T[], order: XpSortOrder): T[] {
-  if (order === 'desc') {
-    return [...quests].sort((a, b) => b.xpReward - a.xpReward);
-  }
-  if (order === 'asc') {
-    return [...quests].sort((a, b) => a.xpReward - b.xpReward);
-  }
-  return quests;
 }
 
 export function formatDateInputMask(raw: string): string {

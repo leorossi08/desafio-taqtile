@@ -1,5 +1,14 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createQuest, deleteQuest, listQuests, updateQuest } from './quests.datasource';
+import {
+  createQuest,
+  deleteQuest,
+  getPlayerProgress,
+  listQuests,
+  listTrashedQuests,
+  permanentlyDeleteQuest,
+  restoreQuest,
+  updateQuest,
+} from './quests.datasource';
 
 const QUEST_RESPONSE = {
   id: 'q_1',
@@ -165,5 +174,92 @@ describe('deleteQuest', () => {
         method: 'DELETE',
       }),
     );
+  });
+});
+
+describe('server-side filters, trash and progress', () => {
+  it('serializes difficulties, due filter, due range and sort', async () => {
+    mockFetchOnce({
+      nodes: [],
+      count: 0,
+      pageInfo: { limit: 20, offset: 0, hasNextPage: false, hasPreviousPage: false },
+    });
+
+    await listQuests({
+      difficulties: ['easy', 'high'],
+      dueFilter: 'overdue',
+      dueFrom: '2026-01-01T00:00:00Z',
+      dueTo: '2026-02-01T00:00:00Z',
+      sortBy: 'due_asc',
+    });
+
+    const url = new URL(String(vi.mocked(fetch).mock.calls[0][0]), 'http://x');
+    expect(url.searchParams.get('difficulties')).toBe('easy,high');
+    expect(url.searchParams.get('dueFilter')).toBe('overdue');
+    expect(url.searchParams.get('dueFrom')).toBe('2026-01-01T00:00:00Z');
+    expect(url.searchParams.get('dueTo')).toBe('2026-02-01T00:00:00Z');
+    expect(url.searchParams.get('sortBy')).toBe('due_asc');
+  });
+
+  it('omits default filter values from the query string', async () => {
+    mockFetchOnce({
+      nodes: [],
+      count: 0,
+      pageInfo: { limit: 20, offset: 0, hasNextPage: false, hasPreviousPage: false },
+    });
+
+    await listQuests({ difficulties: [], dueFilter: 'all', sortBy: 'created_desc' });
+
+    expect(fetch).toHaveBeenCalledWith(expect.stringMatching(/\/api\/v1\/quests$/), expect.anything());
+  });
+
+  it('lists the trash', async () => {
+    mockFetchOnce({
+      nodes: [QUEST_RESPONSE],
+      count: 1,
+      pageInfo: { limit: 20, offset: 0, hasNextPage: false, hasPreviousPage: false },
+    });
+
+    const page = await listTrashedQuests({ limit: 20 });
+
+    expect(page.count).toBe(1);
+    expect(fetch).toHaveBeenCalledWith(expect.stringMatching(/\/quests\/trash\?limit=20$/), expect.anything());
+  });
+
+  it('restores a quest with POST', async () => {
+    mockFetchOnce(QUEST_RESPONSE);
+
+    await restoreQuest('q_1');
+
+    expect(fetch).toHaveBeenCalledWith(
+      expect.stringMatching(/\/quests\/q_1\/restore$/),
+      expect.objectContaining({ method: 'POST' }),
+    );
+  });
+
+  it('permanently deletes a quest with DELETE', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, status: 204 } as Response));
+
+    await permanentlyDeleteQuest('q_1');
+
+    expect(fetch).toHaveBeenCalledWith(
+      expect.stringMatching(/\/quests\/q_1\/permanent$/),
+      expect.objectContaining({ method: 'DELETE' }),
+    );
+  });
+
+  it('parses the player progress', async () => {
+    const progress = {
+      totalXp: 270,
+      level: 3,
+      currentLevelXp: 70,
+      progressPercent: 70,
+      countsByStatus: { open: 1, inProgress: 2, resolved: 23 },
+      overdueCount: 1,
+    };
+    mockFetchOnce(progress);
+
+    expect(await getPlayerProgress()).toEqual(progress);
+    expect(fetch).toHaveBeenCalledWith(expect.stringMatching(/\/player\/progress$/), expect.anything());
   });
 });
