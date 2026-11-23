@@ -14,7 +14,7 @@ Think of this challenge as your first task working at Taqtile: what you deliver 
 - [x] **Quest difficulty** — every quest is currently created with the `normal` difficulty. Let the user choose the difficulty (`easy`, `normal` or `high`) when creating a quest: add it to the creation form and make `POST /quests` accept it. The XP reward already follows from the difficulty.
 - [x] **Quest editing** — quests can't be changed after they are created, and moving a quest to the next column only changes the board in the browser, so progress is lost on reload. Add a `PATCH /quests/:id` endpoint that partially updates a quest — any of its `title`, `description`, `difficulty` and `status` — and wire the frontend to it: moving a quest between columns should persist its status, and the user should be able to edit a quest's fields from the board.
 - [x] **Player progress** — the XP bar at the top of the board never changes: it always shows "0 / 100 XP" and level 1. Make it reflect the player's progress: the total XP is the sum of the XP rewards of resolved quests, every 100 XP is a new level, and the bar shows the progress within the current level. It should update as soon as a quest is resolved, without reloading the page.
-- [x] Fill in [`REFERENCES.md`](REFERENCES.md) and commit it together with your OpenCode session log (see [Using OpenCode](#using-opencode)).
+- [x] Fill in [`REFERENCES.md`](REFERENCES.md).
 
 ## Bonus (optional)
 
@@ -43,7 +43,6 @@ Install these before you start:
 - [Git](https://git-scm.com/downloads)
 - [Docker Desktop](https://www.docker.com/products/docker-desktop/) (or Docker Engine with the Compose plugin), **running** while you work: the databases run in containers
 - [Bun](https://bun.com/docs/installation) **1.4.0**, the version pinned in `.bun-version`: it is the runtime, package manager and test runner of this project
-- [OpenCode](#using-opencode)
 
 The project uses the ports **5442** and **5443** (local dev/test databases), **5444** (full-stack Docker database in `docker-compose.app.yml`), **3000** (API) and **4000** (web app). Make sure nothing else is using them.
 
@@ -68,35 +67,6 @@ Please do *not* share your final code with classmates or ask others for the solu
 Send us your final solution as a link to your private GitHub repository, shared with us. Email [carreiras@taqtile.com.br](mailto:carreiras@taqtile.com.br) to ask which GitHub accounts to give access to.
 
 Complete the [`REFERENCES.md`](REFERENCES.md) file with the references you used to complete the challenge. A solution without references will be considered incomplete.
-
-## Using OpenCode
-
-This challenge should be completed with the help of **OpenCode**, a CLI coding agent. It comes preconfigured in this repository with a tracking plugin — no additional setup is needed besides installing the tool itself.
-
-**1. Install OpenCode**
-
-```bash
-npm install -g opencode-ai
-# or:
-curl -fsSL https://opencode.ai/install | bash
-```
-
-**2. Run it inside the project folder**
-
-```bash
-cd <your-repository-folder>
-opencode
-```
-
-This opens OpenCode's terminal interface. From there, talk to it as you normally would to ask for help, generate code, or review your changes — this is how we expect you to work throughout the challenge.
-
-**3. Confirm tracking is active**
-
-The tracking plugin is already registered at `.opencode/plugin/tracking.ts` and runs automatically every session. You can confirm it's working by checking that `.opencode/logs/session.jsonl` is being created and updated as you use the tool.
-
-- **Do not delete, edit, or disable the tracking plugin.** It's part of the evaluation — we want to understand how you use AI as a work tool, not just the final result.
-- **Commit `.opencode/logs/session.jsonl` to your repository.** It is part of your delivery: without it, we can't see how you worked.
-- You're welcome to consult other sources (documentation, Stack Overflow, another AI) as occasional support, but the actual development should go through OpenCode so your usage history gets recorded.
 
 ## Tips
 
