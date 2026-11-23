@@ -1,0 +1,45 @@
+[project]
+name = "quest-api"
+version = "0.1.0"
+description = "Quest Board REST API built with FastAPI and SQLAlchemy async"
+requires-python = ">=3.12,<3.14"
+dependencies = [
+  "alembic>=1.14.0",
+  "asyncpg>=0.30.0",
+  "fastapi>=0.115.0",
+  "pwdlib[argon2]>=0.2.1",
+  "pydantic[email]>=2.10.0",
+  "pydantic-settings>=2.7.0",
+  "pyjwt>=2.10.0",
+  "sqlalchemy[asyncio]>=2.0.36",
+  "uvicorn[standard]>=0.32.0",
+]
+
+[dependency-groups]
+dev = [
+  "httpx>=0.28.0",
+  "pytest>=8.3.0",
+  "pytest-asyncio>=0.25.0",
+  "ruff>=0.9.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/quest_api"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "session"
+asyncio_default_test_loop_scope = "session"
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+ignore = ["B008"]

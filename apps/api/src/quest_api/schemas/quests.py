@@ -1,0 +1,87 @@
+from __future__ import annotations
+
+from datetime import datetime
+from typing import Literal
+
+from pydantic import Field, field_validator, model_validator
+
+from quest_api.schemas.common import CamelModel
+
+QUEST_STATUSES = ("open", "in_progress", "resolved")
+QUEST_DIFFICULTIES = ("easy", "normal", "high")
+
+QuestStatus = Literal["open", "in_progress", "resolved"]
+QuestDifficulty = Literal["easy", "normal", "high"]
+
+
+def _clean_tags(value: object) -> object:
+    if value is None or not isinstance(value, list):
+        return value
+    cleaned: list[object] = []
+    for item in value:
+        if isinstance(item, str):
+            trimmed = item.strip()
+            if not trimmed or len(trimmed) > 50:
+                raise ValueError("Cada tag deve ter entre 1 e 50 caracteres.")
+            cleaned.append(trimmed)
+        else:
+            cleaned.append(item)
+    return cleaned
+
+
+class QuestResponse(CamelModel):
+    id: str
+    title: str
+    description: str
+    status: QuestStatus
+    difficulty: QuestDifficulty
+    xp_reward: int
+    tags: list[str] = Field(default_factory=list)
+    due_date: datetime | None = None
+    created_at: datetime
+
+
+class CreateQuestRequest(CamelModel):
+    title: str = Field(min_length=1, max_length=200)
+    description: str = Field(min_length=1, max_length=5000)
+    difficulty: QuestDifficulty = "normal"
+    tags: list[str] | None = None
+    due_date: datetime | None = None
+
+    @field_validator("title", "description", mode="before")
+    @classmethod
+    def strip_text(cls, value: object) -> object:
+        return value.strip() if isinstance(value, str) else value
+
+    @field_validator("tags", mode="before")
+    @classmethod
+    def validate_tags(cls, value: object) -> object:
+        return _clean_tags(value)
+
+
+class UpdateQuestRequest(CamelModel):
+    title: str | None = Field(default=None, min_length=1, max_length=200)
+    description: str | None = Field(default=None, min_length=1, max_length=5000)
+    status: QuestStatus | None = None
+    difficulty: QuestDifficulty | None = None
+    tags: list[str] | None = None
+    due_date: datetime | None = None
+
+    @field_validator("title", "description", mode="before")
+    @classmethod
+    def strip_text(cls, value: object) -> object:
+        return value.strip() if isinstance(value, str) else value
+
+    @field_validator("tags", mode="before")
+    @classmethod
+    def validate_tags(cls, value: object) -> object:
+        return _clean_tags(value)
+
+    @model_validator(mode="after")
+    def validate_at_least_one_field(self) -> UpdateQuestRequest:
+        if not self.model_fields_set:
+            raise ValueError("Pelo menos um campo deve ser fornecido para atualização.")
+        for non_nullable in ("title", "description", "status", "difficulty", "tags"):
+            if non_nullable in self.model_fields_set and getattr(self, non_nullable) is None:
+                raise ValueError(f"{non_nullable} não pode ser nulo.")
+        return self
